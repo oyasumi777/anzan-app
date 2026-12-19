@@ -1,0 +1,84 @@
+/* ページ全体 */
+body {
+  margin: 0;
+  font-family: sans-serif;
+  background-color: #f4f7fb;
+  color: #333;
+  text-align: center;
+}
+
+main {
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 40px 20px;
+}
+
+h1 {
+  margin-bottom: 0;
+}
+
+.subtitle {
+  margin-top: 4px;
+  color: #666;
+}
+
+/* 何問目かの表示 */
+#progress {
+  font-size: 20px;
+  color: #666;
+}
+
+/* 問題の式（大きく表示する） */
+#question {
+  font-size: 64px;
+  font-weight: bold;
+  margin: 20px 0;
+}
+
+/* 答えの入力欄 */
+#answer-input {
+  font-size: 40px;
+  width: 200px;
+  padding: 10px;
+  text-align: center;
+  border: 2px solid #999;
+  border-radius: 8px;
+}
+
+/* ボタン（iPad で指で押しやすい大きさにする） */
+button {
+  font-size: 28px;
+  padding: 14px 32px;
+  margin: 16px;
+  border: none;
+  border-radius: 8px;
+  background-color: #3b82f6;
+  color: white;
+  cursor: pointer;
+}
+
+/* 押せないときのボタン */
+button:disabled {
+  background-color: #9ca3af;
+}
+
+/* ○×の表示 */
+#feedback {
+  font-size: 32px;
+  font-weight: bold;
+  min-height: 40px;
+}
+
+.correct {
+  color: #16a34a; /* 緑 */
+}
+
+.wrong {
+  color: #dc2626; /* 赤 */
+}
+
+/* 結果の点数 */
+#score {
+  font-size: 40px;
+  font-weight: bold;
+}

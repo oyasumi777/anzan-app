@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <!-- iPad やスマホの画面幅に合わせて表示するための設定 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>暗算れんしゅう</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>暗算れんしゅう</h1>
+    <p class="subtitle">2けた × 1けた</p>
+
+    <!-- スタート画面 -->
+    <section id="start-screen">
+      <p>ぜんぶで 10 問です。</p>
+      <button id="start-button">スタート</button>
+    </section>
+
+    <!-- 問題画面（最初は hidden で隠しておく） -->
+    <section id="quiz-screen" hidden>
+      <p id="progress"></p>
+      <p id="question"></p>
+      <form id="answer-form">
+        <!-- inputmode="numeric" で、iPad に数字用キーボードを出す -->
+        <input id="answer-input" type="number" inputmode="numeric" autocomplete="off">
+        <button id="answer-button" type="submit">こたえる</button>
+      </form>
+      <p id="feedback"></p>
+    </section>
+
+    <!-- 結果画面（最初は隠しておく） -->
+    <section id="result-screen" hidden>
+      <p id="score"></p>
+      <button id="retry-button">もう一度</button>
+    </section>
+  </main>
+
+  <!-- JavaScript は最後に読み込む（画面の部品ができてから動かすため） -->
+  <script src="app.js"></script>
+</body>
+</html>
