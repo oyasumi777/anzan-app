@@ -1,3 +1,13 @@
+/* hidden が付いた部品は必ず隠す（display を指定した部品にも効くようにする） */
+[hidden] {
+  display: none !important;
+}
+
+/* 幅や高さに、枠線と内側の余白も含めて計算する */
+* {
+  box-sizing: border-box;
+}
+
 /* ページ全体 */
 body {
   margin: 0;
@@ -5,10 +15,17 @@ body {
   background-color: #f4f7fb;
   color: #333;
   text-align: center;
+  -webkit-tap-highlight-color: transparent; /* iPad でタップしたときの灰色の影を消す */
+}
+
+/* テスト中は、ページ全体をスクロールさせない */
+body.exam-mode {
+  overflow: hidden;
+  overscroll-behavior: none;
 }
 
 main {
-  max-width: 600px;
+  max-width: 700px;
   margin: 0 auto;
   padding: 40px 20px;
 }
@@ -22,29 +39,6 @@ h1 {
   color: #666;
 }
 
-/* 何問目かの表示 */
-#progress {
-  font-size: 20px;
-  color: #666;
-}
-
-/* 問題の式（大きく表示する） */
-#question {
-  font-size: 64px;
-  font-weight: bold;
-  margin: 20px 0;
-}
-
-/* 答えの入力欄 */
-#answer-input {
-  font-size: 40px;
-  width: 200px;
-  padding: 10px;
-  text-align: center;
-  border: 2px solid #999;
-  border-radius: 8px;
-}
-
 /* ボタン（iPad で指で押しやすい大きさにする） */
 button {
   font-size: 28px;
@@ -55,30 +49,177 @@ button {
   background-color: #3b82f6;
   color: white;
   cursor: pointer;
+  touch-action: manipulation; /* ダブルタップで拡大しないようにする */
 }
 
-/* 押せないときのボタン */
-button:disabled {
+/* ===== 問題画面 ===== */
+
+/* 画面いっぱいに固定して、上下に2つに分ける */
+#quiz-screen {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh; /* iPad の画面の高さにぴったり合わせる（対応していないブラウザは上の 100vh を使う） */
+  display: flex;
+  flex-direction: column;
+  background-color: #f4f7fb;
+  touch-action: none;     /* 指でなぞっても、画面が動いたり拡大したりしないようにする */
+  user-select: none;      /* 長押しで文字が選択されないようにする */
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* 上半分：問題 */
+.quiz-top {
+  position: relative;
+  height: 50%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+
+/* 何問目か（左上） */
+#progress {
+  position: absolute;
+  top: 16px;
+  left: 20px;
+  margin: 0;
+  font-size: 20px;
+  color: #666;
+}
+
+/* やめるボタン（右上） */
+#exit-button {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  margin: 0;
+  padding: 8px 20px;
+  font-size: 18px;
   background-color: #9ca3af;
 }
 
-/* ○×の表示 */
-#feedback {
-  font-size: 32px;
+/* 今の問題（大きく）。vw は画面の横幅の1%、vh は高さの1% */
+#question {
+  margin: 0;
+  font-size: min(11vw, 13vh);
   font-weight: bold;
-  min-height: 40px;
+  white-space: nowrap; /* 途中で改行しない */
 }
 
+/* 次の問題（小さく、灰色で） */
+#next-question {
+  margin: 2vh 0 0;
+  height: 1.4em; /* 最後の問題で空になっても、高さを変えない */
+  font-size: min(5vw, 5vh);
+  color: #888;
+  white-space: nowrap;
+}
+
+/* 下半分：入力欄と数字パッド */
+.quiz-bottom {
+  height: 50%;
+  width: 100%;
+  max-width: 700px;
+  margin: 0 auto;
+  padding: 0 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* 入力した数字（大きさを固定して、数字が増えても形が変わらないようにする） */
+#answer-display {
+  height: 9vh;
+  line-height: 9vh;
+  padding: 0 20px;
+  font-size: 6vh;
+  font-weight: bold;
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  background-color: white;
+  border: 2px solid #999;
+  border-radius: 8px;
+}
+
+/* 数字パッド：グリッド（マス目）で 4列 × 4行 に並べる */
+.keypad {
+  flex: 1; /* 下半分の残りの高さを全部使う */
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 1.3fr; /* 右の列（回答ボタン）だけ少し広く */
+  grid-template-rows: repeat(4, 1fr);
+  gap: 10px;
+}
+
+/* 数字のボタン */
+.key {
+  margin: 0;
+  padding: 0;
+  font-size: 4.5vh;
+  background-color: white;
+  color: #333;
+  border: 2px solid #ccc;
+}
+
+/* 押している間だけ色を変える */
+.key:active {
+  background-color: #e5e7eb;
+}
+
+/* 回答ボタン：右の列で、上から下まで4行ぶんの高さにする */
+#submit-button {
+  grid-column: 4;
+  grid-row: 1 / span 4;
+  margin: 0;
+  padding: 0;
+  font-size: 4.5vh;
+}
+
+#submit-button:active {
+  background-color: #1d4ed8;
+}
+
+/* ===== 結果画面 ===== */
+
+#score {
+  font-size: 40px;
+  font-weight: bold;
+  margin-bottom: 0;
+}
+
+#time-used {
+  font-size: 22px;
+  color: #666;
+}
+
+#result-table {
+  width: 100%;
+  border-collapse: collapse; /* 線を1本にまとめる */
+  font-size: 18px;
+  background-color: white;
+}
+
+#result-table th,
+#result-table td {
+  border: 1px solid #ccc;
+  padding: 8px;
+}
+
+#result-table th {
+  background-color: #e5e7eb;
+}
+
+/* ○×の色 */
 .correct {
   color: #16a34a; /* 緑 */
+  font-weight: bold;
 }
 
 .wrong {
   color: #dc2626; /* 赤 */
-}
-
-/* 結果の点数 */
-#score {
-  font-size: 40px;
   font-weight: bold;
 }

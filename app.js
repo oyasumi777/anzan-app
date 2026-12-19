@@ -1,11 +1,15 @@
 // ===== 設定 =====
-const TOTAL_QUESTIONS = 10; // 問題数
+const TOTAL_QUESTIONS = 60;      // 問題数
+const TIME_LIMIT_SECONDS = 180;  // 制限時間（3分 = 180秒）
+const MAX_ANSWER_LENGTH = 8;     // 入力できる答えの最大の桁数
 
 // ===== アプリの状態（今どうなっているか）を覚えておく変数 =====
-let questionNumber = 0; // 今が何問目か
-let correctCount = 0;   // 正解した数
-let firstNumber = 0;    // かけられる数（2けた）
-let secondNumber = 0;   // かける数（1けた）
+let questions = [];     // 60問の問題と、自分の答えを入れておく配列
+let currentIndex = 0;   // 今の問題の番号（0 から数える。1問目は 0）
+let typedAnswer = "";   // 数字パッドで入力中の答え（文字列）
+let startTime = 0;      // テストを始めた時刻
+let timerId = null;     // タイマーを止めるときに使う番号
+let isRunning = false;  // テスト中なら true
 
 // ===== HTML の部品を取り出しておく =====
 const startScreen = document.getElementById("start-screen");
@@ -13,17 +17,46 @@ const quizScreen = document.getElementById("quiz-screen");
 const resultScreen = document.getElementById("result-screen");
 const startButton = document.getElementById("start-button");
 const retryButton = document.getElementById("retry-button");
+const exitButton = document.getElementById("exit-button");
 const progressText = document.getElementById("progress");
 const questionText = document.getElementById("question");
-const answerForm = document.getElementById("answer-form");
-const answerInput = document.getElementById("answer-input");
-const answerButton = document.getElementById("answer-button");
-const feedbackText = document.getElementById("feedback");
+const nextQuestionText = document.getElementById("next-question");
+const answerDisplay = document.getElementById("answer-display");
+const submitButton = document.getElementById("submit-button");
+const keyButtons = document.querySelectorAll(".key"); // 数字パッドのボタンを全部
 const scoreText = document.getElementById("score");
+const timeUsedText = document.getElementById("time-used");
+const resultBody = document.getElementById("result-body");
+
+// ===== 小さな便利関数 =====
 
 // min 以上 max 以下のランダムな整数を返す
 function getRandomInt(min, max) {
   return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+// 指定した桁数のランダムな数を返す（例：3桁なら 100〜999）
+function getRandomNumberWithDigits(digits) {
+  const min = 10 ** (digits - 1); // ** は「〜乗」。10 ** 2 = 100
+  const max = 10 ** digits - 1;
+  return getRandomInt(min, max);
+}
+
+// 数にカンマを付ける（例：3458 → "3,458"）
+function formatNumber(number) {
+  return number.toLocaleString("en-US");
+}
+
+// 秒を「分:秒」の形にする（例：135 → "2:15"）
+function formatTime(totalSeconds) {
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60; // % は「割ったあまり」
+  return minutes + ":" + String(seconds).padStart(2, "0");
+}
+
+// 問題を「3,458 × 48」の形の文字にする
+function formatQuestion(question) {
+  return formatNumber(question.firstNumber) + " × " + formatNumber(question.secondNumber);
 }
 
 // 3つの画面のうち、1つだけを表示する
@@ -32,79 +65,229 @@ function showScreen(screen) {
   quizScreen.hidden = true;
   resultScreen.hidden = true;
   screen.hidden = false;
-}
 
-// ゲームを最初から始める
-function startQuiz() {
-  questionNumber = 0;
-  correctCount = 0;
-  showScreen(quizScreen);
-  showNextQuestion();
-}
-
-// 次の問題を出す
-function showNextQuestion() {
-  questionNumber = questionNumber + 1;
-
-  // 10問終わったら結果画面へ
-  if (questionNumber > TOTAL_QUESTIONS) {
-    showResult();
-    return;
-  }
-
-  // 2けた（10〜99）× 1けた（2〜9）の問題を作る
-  firstNumber = getRandomInt(10, 99);
-  secondNumber = getRandomInt(2, 9);
-
-  progressText.textContent = questionNumber + " / " + TOTAL_QUESTIONS + " 問目";
-  questionText.textContent = firstNumber + " × " + secondNumber + " =";
-
-  // 入力欄と○×表示をリセットする
-  answerInput.value = "";
-  feedbackText.textContent = "";
-  feedbackText.className = "";
-  answerInput.disabled = false;
-  answerButton.disabled = false;
-  answerInput.focus();
-}
-
-// 答え合わせをする
-function checkAnswer(event) {
-  // フォームを送信するとページが再読み込みされるので、それを止める
-  event.preventDefault();
-
-  // 何も入力されていなければ何もしない
-  if (answerInput.value === "") {
-    return;
-  }
-
-  const userAnswer = Number(answerInput.value);
-  const correctAnswer = firstNumber * secondNumber;
-
-  if (userAnswer === correctAnswer) {
-    correctCount = correctCount + 1;
-    feedbackText.textContent = "○ せいかい！";
-    feedbackText.className = "correct";
+  // 問題画面のときだけ、ページをスクロールさせない
+  if (screen === quizScreen) {
+    document.body.classList.add("exam-mode");
   } else {
-    feedbackText.textContent = "× ざんねん… 答えは " + correctAnswer;
-    feedbackText.className = "wrong";
+    document.body.classList.remove("exam-mode");
   }
-
-  // ○×を見ている間に、もう一度押せないようにする
-  answerInput.disabled = true;
-  answerButton.disabled = true;
-
-  // 1.5秒後に次の問題へ
-  setTimeout(showNextQuestion, 1500);
+  window.scrollTo(0, 0); // ページのいちばん上を表示する
 }
 
-// 結果を表示する
-function showResult() {
+// ===== 問題を作る =====
+
+// 問題の番号に合わせて、2つの数の桁数を決める（見本のプリントと同じ作り方）
+function chooseDigits(index) {
+  if (index < 20) {
+    // 1〜20問目：桁数の合計が5（3桁×2桁 か 2桁×3桁）
+    return Math.random() < 0.5 ? [3, 2] : [2, 3];
+  }
+  if (index < 40) {
+    // 21〜40問目：桁数の合計が6
+    // ほとんどは 3桁×3桁。5問に1問くらい 4桁×2桁 か 2桁×4桁
+    if (Math.random() < 0.8) {
+      return [3, 3];
+    }
+    return Math.random() < 0.5 ? [4, 2] : [2, 4];
+  }
+  // 41〜60問目：桁数の合計が7（4桁×3桁 か 3桁×4桁）
+  return Math.random() < 0.5 ? [4, 3] : [3, 4];
+}
+
+// 60問をまとめて作って、配列にして返す
+function createQuestions() {
+  const list = [];
+  for (let i = 0; i < TOTAL_QUESTIONS; i++) {
+    const digits = chooseDigits(i);
+    const firstNumber = getRandomNumberWithDigits(digits[0]);
+    const secondNumber = getRandomNumberWithDigits(digits[1]);
+    // 1問ぶんの情報を1つのオブジェクト（名前付きの値のまとまり）にする
+    list.push({
+      firstNumber: firstNumber,
+      secondNumber: secondNumber,
+      correctAnswer: firstNumber * secondNumber,
+      userAnswer: null // まだ答えていないので null（「何もない」という意味）
+    });
+  }
+  return list;
+}
+
+// ===== テストの流れ =====
+
+// テストを最初から始める
+function startExam() {
+  questions = createQuestions();
+  currentIndex = 0;
+  startTime = Date.now(); // 今の時刻（ミリ秒）を覚えておく
+  isRunning = true;
+
+  showScreen(quizScreen);
+  showQuestion();
+
+  // 0.5秒ごとに、制限時間が来ていないか調べる（残り時間は表示しない）
+  timerId = setInterval(checkTimeLimit, 500);
+}
+
+// 始めてから何秒たったかを返す
+function getElapsedSeconds() {
+  return Math.floor((Date.now() - startTime) / 1000);
+}
+
+// 制限時間が来たら、テストを終わる
+function checkTimeLimit() {
+  if (getElapsedSeconds() >= TIME_LIMIT_SECONDS) {
+    finishExam();
+  }
+}
+
+// 今の問題と、次の問題を表示する
+function showQuestion() {
+  progressText.textContent = (currentIndex + 1) + " / " + TOTAL_QUESTIONS;
+  questionText.textContent = formatQuestion(questions[currentIndex]) + " =";
+
+  // 次の問題があれば、小さく表示する（最後の問題なら空にする）
+  const nextIndex = currentIndex + 1;
+  if (nextIndex < TOTAL_QUESTIONS) {
+    nextQuestionText.textContent = "次：" + formatQuestion(questions[nextIndex]);
+  } else {
+    nextQuestionText.textContent = "";
+  }
+
+  typedAnswer = "";
+  updateAnswerDisplay();
+}
+
+// 入力中の答えを表示する（カンマ付き）
+function updateAnswerDisplay() {
+  if (typedAnswer === "") {
+    answerDisplay.textContent = "";
+  } else {
+    answerDisplay.textContent = formatNumber(Number(typedAnswer));
+  }
+}
+
+// 数字パッドのキーが押されたとき
+function pressKey(key) {
+  if (!isRunning) {
+    return;
+  }
+
+  if (key === "clear") {
+    typedAnswer = ""; // 全部消す
+  } else if (key === "back") {
+    typedAnswer = typedAnswer.slice(0, -1); // 最後の1文字を消す
+  } else if (typedAnswer.length < MAX_ANSWER_LENGTH) {
+    // 数字を後ろに足す。ただし先頭の 0 は付けない
+    if (!(typedAnswer === "" && key === "0")) {
+      typedAnswer = typedAnswer + key;
+    }
+  }
+  updateAnswerDisplay();
+}
+
+// 答えを記録して、次の問題へ進む（○×はまだ出さない）
+function submitAnswer() {
+  // テスト中でないとき、何も入力されていないときは何もしない
+  if (!isRunning || typedAnswer === "") {
+    return;
+  }
+
+  questions[currentIndex].userAnswer = Number(typedAnswer);
+  currentIndex = currentIndex + 1;
+
+  // 60問ぜんぶ答えたら終わり
+  if (currentIndex >= TOTAL_QUESTIONS) {
+    finishExam();
+    return;
+  }
+  showQuestion();
+}
+
+// やめるボタン：確認してから、スタート画面に戻る（結果は出さない）
+function exitExam() {
+  // confirm は「OK」と「キャンセル」を選ぶ小さな画面を出す。OK なら true
+  if (!confirm("テストをやめますか？")) {
+    return;
+  }
+  isRunning = false;
+  clearInterval(timerId); // タイマーを止める
+  showScreen(startScreen);
+}
+
+// テストを終わって、結果を一度だけ表示する
+function finishExam() {
+  isRunning = false;
+  clearInterval(timerId); // タイマーを止める
+
+  const usedSeconds = Math.min(getElapsedSeconds(), TIME_LIMIT_SECONDS);
+  let correctCount = 0;
+
+  // 前回の結果の表を消してから、新しく作る
+  resultBody.innerHTML = "";
+
+  for (let i = 0; i < questions.length; i++) {
+    const question = questions[i];
+    const isCorrect = question.userAnswer === question.correctAnswer;
+    if (isCorrect) {
+      correctCount = correctCount + 1;
+    }
+
+    // 表の1行（tr）を作り、マス（td）を5つ入れる
+    const row = document.createElement("tr");
+    addCell(row, i + 1);
+    addCell(row, formatQuestion(question));
+    // 答えていない問題は「—」と表示する
+    addCell(row, question.userAnswer === null ? "—" : formatNumber(question.userAnswer));
+    addCell(row, formatNumber(question.correctAnswer));
+    const markCell = addCell(row, isCorrect ? "○" : "×");
+    markCell.className = isCorrect ? "correct" : "wrong";
+
+    resultBody.appendChild(row);
+  }
+
   scoreText.textContent = TOTAL_QUESTIONS + " 問中 " + correctCount + " 問 せいかい！";
+  if (currentIndex >= TOTAL_QUESTIONS) {
+    timeUsedText.textContent = "かかった時間 " + formatTime(usedSeconds);
+  } else {
+    timeUsedText.textContent = "時間切れ（" + currentIndex + " 問まで答えました）";
+  }
+
   showScreen(resultScreen);
 }
 
+// 表の行に、文字の入ったマスを1つ足す
+function addCell(row, text) {
+  const cell = document.createElement("td");
+  cell.textContent = text;
+  row.appendChild(cell);
+  return cell;
+}
+
 // ===== ボタンを押したときに動く関数を登録する =====
-startButton.addEventListener("click", startQuiz);
-retryButton.addEventListener("click", startQuiz);
-answerForm.addEventListener("submit", checkAnswer);
+startButton.addEventListener("click", startExam);
+retryButton.addEventListener("click", startExam);
+exitButton.addEventListener("click", exitExam);
+submitButton.addEventListener("click", submitAnswer);
+
+// 数字パッドのボタン1つ1つに、押されたときの動きを登録する
+keyButtons.forEach(function (button) {
+  button.addEventListener("click", function () {
+    pressKey(button.dataset.key); // dataset.key で data-key の値を取り出す
+  });
+});
+
+// パソコンで試すとき用：キーボードの数字・Backspace・Enter でも入力できる
+document.addEventListener("keydown", function (event) {
+  if (!isRunning) {
+    return;
+  }
+  if (event.key >= "0" && event.key <= "9") {
+    pressKey(event.key);
+  } else if (event.key === "Backspace") {
+    pressKey("back");
+  } else if (event.key === "Enter") {
+    event.preventDefault(); // 最後に押したボタンが Enter で押されないようにする
+    submitAnswer();
+  }
+});

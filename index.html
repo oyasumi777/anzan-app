@@ -2,40 +2,76 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <!-- iPad やスマホの画面幅に合わせて表示するための設定 -->
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>暗算れんしゅう</title>
+  <!-- iPad の画面幅に合わせる。maximum-scale と user-scalable で、拡大して画面が動くのを防ぐ -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>かけ暗算テスト</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <main>
-    <h1>暗算れんしゅう</h1>
-    <p class="subtitle">2けた × 1けた</p>
-
     <!-- スタート画面 -->
     <section id="start-screen">
-      <p>ぜんぶで 10 問です。</p>
+      <h1>かけ暗算テスト</h1>
+      <p class="subtitle">60問・制限時間 3分</p>
+      <p>3分たったら、そこでテストは終わりです。<br>
+         結果は、最後にまとめて表示します。</p>
       <button id="start-button">スタート</button>
     </section>
 
-    <!-- 問題画面（最初は hidden で隠しておく） -->
-    <section id="quiz-screen" hidden>
-      <p id="progress"></p>
-      <p id="question"></p>
-      <form id="answer-form">
-        <!-- inputmode="numeric" で、iPad に数字用キーボードを出す -->
-        <input id="answer-input" type="number" inputmode="numeric" autocomplete="off">
-        <button id="answer-button" type="submit">こたえる</button>
-      </form>
-      <p id="feedback"></p>
-    </section>
-
-    <!-- 結果画面（最初は隠しておく） -->
+    <!-- 結果画面（最初は hidden で隠しておく） -->
     <section id="result-screen" hidden>
+      <h1>結果</h1>
       <p id="score"></p>
+      <p id="time-used"></p>
       <button id="retry-button">もう一度</button>
+
+      <!-- 全60問の結果の表（中身は app.js で作る） -->
+      <table id="result-table">
+        <thead>
+          <tr>
+            <th>番号</th>
+            <th>問題</th>
+            <th>あなたの答え</th>
+            <th>正解</th>
+            <th>○×</th>
+          </tr>
+        </thead>
+        <tbody id="result-body"></tbody>
+      </table>
     </section>
   </main>
+
+  <!-- 問題画面（画面いっぱいに表示する。最初は隠しておく） -->
+  <section id="quiz-screen" hidden>
+    <!-- 上半分：問題 -->
+    <div class="quiz-top">
+      <p id="progress"></p>
+      <button id="exit-button">やめる</button>
+      <p id="question"></p>
+      <p id="next-question"></p>
+    </div>
+
+    <!-- 下半分：入力した数字と、数字パッド -->
+    <div class="quiz-bottom">
+      <div id="answer-display"></div>
+      <div class="keypad">
+        <!-- data-key は「このボタンが何のキーか」を JavaScript に伝えるための印 -->
+        <button class="key" data-key="7">7</button>
+        <button class="key" data-key="8">8</button>
+        <button class="key" data-key="9">9</button>
+        <button class="key" data-key="4">4</button>
+        <button class="key" data-key="5">5</button>
+        <button class="key" data-key="6">6</button>
+        <button class="key" data-key="1">1</button>
+        <button class="key" data-key="2">2</button>
+        <button class="key" data-key="3">3</button>
+        <button class="key" data-key="clear">C</button>
+        <button class="key" data-key="0">0</button>
+        <button class="key" data-key="back">←</button>
+        <button id="submit-button">回答</button>
+      </div>
+    </div>
+  </section>
 
   <!-- JavaScript は最後に読み込む（画面の部品ができてから動かすため） -->
   <script src="app.js"></script>
