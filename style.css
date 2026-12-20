@@ -54,6 +54,18 @@ button {
 
 /* ===== スタート画面 ===== */
 
+/* 「模試」「練習」のまとまり（白い箱に入れて、区切りをわかりやすくする） */
+.exam-type {
+  margin-top: 24px;
+  padding: 8px 16px 20px;
+  background-color: white;
+  border-radius: 12px;
+}
+
+.exam-type h2 {
+  margin-bottom: 0;
+}
+
 /* 「ボタンと自己ベスト」の組を、横に2つ並べる */
 .mode-list {
   display: flex;

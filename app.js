@@ -1,5 +1,6 @@
 // ===== 設定 =====
-const TOTAL_QUESTIONS = 60;      // 問題数
+const TOTAL_QUESTIONS = 60;      // 模試の問題数
+const PRACTICE_QUESTIONS = 20;   // 練習の問題数
 const TIME_LIMIT_SECONDS = 180;  // 制限時間（3分 = 180秒）
 const MAX_ANSWER_LENGTH = 8;     // 入力できる答えの最大の桁数
 const RECORDS_KEY = "anzan-records"; // 記録を保存するときの名前（localStorage のキー）
@@ -8,7 +9,7 @@ const HISTORY_LIMIT = 10;        // 「最近の記録」に表示する件数
 // ===== アプリの状態（今どうなっているか）を覚えておく変数 =====
 let mode = "multiplication"; // 今のモード。"multiplication"（かけ算）か "division"（わり算）
 let examType = "mock";       // テストの種類。"mock"（模試）か "practice"（練習）
-let questions = [];     // 60問の問題と、自分の答えを入れておく配列
+let questions = [];     // 問題と、自分の答えを入れておく配列（模試は60問、練習は20問）
 let currentIndex = 0;   // 今の問題の番号（0 から数える。1問目は 0）
 let typedAnswer = "";   // 数字パッドで入力中の答え（文字列）
 let startTime = 0;      // テストを始めた時刻
@@ -21,6 +22,8 @@ const quizScreen = document.getElementById("quiz-screen");
 const resultScreen = document.getElementById("result-screen");
 const multiplicationButton = document.getElementById("multiplication-button");
 const divisionButton = document.getElementById("division-button");
+const practiceMultiplicationButton = document.getElementById("practice-multiplication-button");
+const practiceDivisionButton = document.getElementById("practice-division-button");
 const retryButton = document.getElementById("retry-button");
 const homeButton = document.getElementById("home-button");
 const exitButton = document.getElementById("exit-button");
@@ -109,15 +112,33 @@ function chooseDigits(index) {
     }
     return Math.random() < 0.5 ? [4, 2] : [2, 4];
   }
-  // 41〜60問目：桁数の合計が7（4桁×3桁 か 3桁×4桁）
+  // 41〜60問目：桁数の合計が7
+  return chooseHardestDigits();
+}
+
+// 桁数の合計が7（4桁×3桁 か 3桁×4桁）。模試の41〜60問目と、練習の全問で使う
+function chooseHardestDigits() {
   return Math.random() < 0.5 ? [4, 3] : [3, 4];
 }
 
-// かけ算の問題を60問まとめて作って、配列にして返す
+// 今のテストの種類に合わせて、問題数を返す
+function getQuestionCount() {
+  return examType === "practice" ? PRACTICE_QUESTIONS : TOTAL_QUESTIONS;
+}
+
+// 今のテストの種類に合わせて、index 番目（0から数える）の問題の桁数を決める
+function chooseDigitsForExam(index) {
+  if (examType === "practice") {
+    return chooseHardestDigits(); // 練習は全問、いちばん難しい桁数
+  }
+  return chooseDigits(index);
+}
+
+// かけ算の問題をまとめて作って、配列にして返す
 function createMultiplicationQuestions() {
   const list = [];
-  for (let i = 0; i < TOTAL_QUESTIONS; i++) {
-    const digits = chooseDigits(i);
+  for (let i = 0; i < getQuestionCount(); i++) {
+    const digits = chooseDigitsForExam(i);
     const firstNumber = getRandomNumberWithDigits(digits[0]);
     const secondNumber = getRandomNumberWithDigits(digits[1]);
     // 1問ぶんの情報を1つのオブジェクト（名前付きの値のまとまり）にする
@@ -131,12 +152,12 @@ function createMultiplicationQuestions() {
   return list;
 }
 
-// わり算の問題を60問まとめて作って、配列にして返す
+// わり算の問題をまとめて作って、配列にして返す
 // 必ず割り切れるように、「割る数」と「答え」を先に決めて、割られる数を逆算する
 function createDivisionQuestions() {
   const list = [];
-  for (let i = 0; i < TOTAL_QUESTIONS; i++) {
-    const digits = chooseDigits(i);
+  for (let i = 0; i < getQuestionCount(); i++) {
+    const digits = chooseDigitsForExam(i);
     const divisor = getRandomNumberWithDigits(digits[0]);  // 割る数
     const quotient = getRandomNumberWithDigits(digits[1]); // 答え（商）
     list.push({
@@ -271,9 +292,10 @@ function showHistory() {
 
 // ===== テストの流れ =====
 
-// 選んだモードを覚えてから、テストを始める
-function startExamWithMode(selectedMode) {
+// 選んだモードとテストの種類を覚えてから、テストを始める
+function startExamWithMode(selectedMode, selectedType) {
   mode = selectedMode;
+  examType = selectedType;
   startExam();
 }
 
@@ -291,8 +313,11 @@ function startExam() {
   showScreen(quizScreen);
   showQuestion();
 
-  // 0.5秒ごとに、制限時間が来ていないか調べる（残り時間は表示しない）
-  timerId = setInterval(checkTimeLimit, 500);
+  // 模試のときだけ、0.5秒ごとに制限時間が来ていないか調べる（残り時間は表示しない）
+  // 練習は時間制限がないので、タイマーは使わない
+  if (examType === "mock") {
+    timerId = setInterval(checkTimeLimit, 500);
+  }
 }
 
 // 始めてから何秒たったかを返す
@@ -309,12 +334,12 @@ function checkTimeLimit() {
 
 // 今の問題と、次の問題を表示する
 function showQuestion() {
-  progressText.textContent = (currentIndex + 1) + " / " + TOTAL_QUESTIONS;
+  progressText.textContent = (currentIndex + 1) + " / " + questions.length;
   questionText.textContent = formatQuestion(questions[currentIndex]) + " =";
 
   // 次の問題があれば、小さく表示する（最後の問題なら空にする）
   const nextIndex = currentIndex + 1;
-  if (nextIndex < TOTAL_QUESTIONS) {
+  if (nextIndex < questions.length) {
     nextQuestionText.textContent = "次：" + formatQuestion(questions[nextIndex]);
   } else {
     nextQuestionText.textContent = "";
@@ -362,8 +387,8 @@ function submitAnswer() {
   questions[currentIndex].userAnswer = Number(typedAnswer);
   currentIndex = currentIndex + 1;
 
-  // 60問ぜんぶ答えたら終わり
-  if (currentIndex >= TOTAL_QUESTIONS) {
+  // ぜんぶ答えたら終わり
+  if (currentIndex >= questions.length) {
     finishExam();
     return;
   }
@@ -386,7 +411,11 @@ function finishExam() {
   isRunning = false;
   clearInterval(timerId); // タイマーを止める
 
-  const usedSeconds = Math.min(getElapsedSeconds(), TIME_LIMIT_SECONDS);
+  // 模試は制限時間より長くならないようにする。練習はかかった時間をそのまま使う
+  let usedSeconds = getElapsedSeconds();
+  if (examType === "mock") {
+    usedSeconds = Math.min(usedSeconds, TIME_LIMIT_SECONDS);
+  }
   let correctCount = 0;
 
   // 前回の結果の表を消してから、新しく作る
@@ -412,8 +441,8 @@ function finishExam() {
     resultBody.appendChild(row);
   }
 
-  scoreText.textContent = TOTAL_QUESTIONS + " 問中 " + correctCount + " 問 せいかい！";
-  if (currentIndex >= TOTAL_QUESTIONS) {
+  scoreText.textContent = questions.length + " 問中 " + correctCount + " 問 せいかい！";
+  if (currentIndex >= questions.length) {
     timeUsedText.textContent = "かかった時間 " + formatTime(usedSeconds);
   } else {
     timeUsedText.textContent = "時間切れ（" + currentIndex + " 問まで答えました）";
@@ -432,13 +461,21 @@ function addCell(row, text) {
 }
 
 // ===== ボタンを押したときに動く関数を登録する =====
+// 模試のボタン
 multiplicationButton.addEventListener("click", function () {
-  startExamWithMode("multiplication");
+  startExamWithMode("multiplication", "mock");
 });
 divisionButton.addEventListener("click", function () {
-  startExamWithMode("division");
+  startExamWithMode("division", "mock");
 });
-retryButton.addEventListener("click", startExam); // 直前と同じモードでもう一度
+// 練習のボタン
+practiceMultiplicationButton.addEventListener("click", function () {
+  startExamWithMode("multiplication", "practice");
+});
+practiceDivisionButton.addEventListener("click", function () {
+  startExamWithMode("division", "practice");
+});
+retryButton.addEventListener("click", startExam); // 直前と同じモード・同じ種類でもう一度
 homeButton.addEventListener("click", function () {
   showScreen(startScreen); // 最初の画面に戻って、モードを選び直せるようにする
 });
