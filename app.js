@@ -607,6 +607,17 @@ keyButtons.forEach(function (button) {
   });
 });
 
+// 問題画面では、ダブルタップでの拡大と、指でなぞったときのスクロールを止める
+// （すばやく同じ数字を2回押したときに、ダブルタップと間違われて画面が動かないようにする）
+quizScreen.addEventListener("dblclick", function (event) {
+  event.preventDefault();
+});
+// passive: false は「この関数の中で preventDefault をすることがある」とブラウザに伝える設定。
+// これがないと、ブラウザによっては touchmove の preventDefault が無視される
+quizScreen.addEventListener("touchmove", function (event) {
+  event.preventDefault();
+}, { passive: false });
+
 // パソコンで試すとき用：キーボードの数字・Backspace・Enter でも入力できる
 document.addEventListener("keydown", function (event) {
   if (!isRunning) {
