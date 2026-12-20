@@ -249,9 +249,9 @@ button {
   border: 2px solid #ccc;
 }
 
-/* 押している間だけ色を変える */
-.key:active {
-  background-color: #e5e7eb;
+/* 押したとき0.1秒だけ暗くする（pressed のクラスは app.js で付けたり外したりする） */
+.key.pressed {
+  background-color: #d1d5db;
 }
 
 /* 回答ボタン：右の列で、上から下まで4行ぶんの高さにする */
@@ -264,7 +264,7 @@ button {
   font-size: 4.5dvh;
 }
 
-#submit-button:active {
+#submit-button.pressed {
   background-color: #1d4ed8;
 }
 

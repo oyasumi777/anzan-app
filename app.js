@@ -8,6 +8,7 @@ const TIME_LIMIT_SECONDS = 180;  // 制限時間（3分 = 180秒）
 const MAX_ANSWER_LENGTH = 8;     // 入力できる答えの最大の桁数
 const RECORDS_KEY = "anzan-records"; // 記録を保存するときの名前（localStorage のキー）
 const HISTORY_LIMIT = 10;        // 「最近の記録」に表示する件数
+const PRESS_FLASH_MS = 100;      // ボタンを押したとき、暗くしておく時間（0.1秒）
 
 // ===== アプリの状態（今どうなっているか）を覚えておく変数 =====
 let mode = "multiplication"; // 今のモード。"multiplication"（かけ算）、"division"（わり算）、"mitori"（見取り算）
@@ -561,15 +562,61 @@ retryButton.addEventListener("click", startExam); // 直前と同じモード・
 homeButton.addEventListener("click", function () {
   showScreen(startScreen); // 最初の画面に戻って、モードを選び直せるようにする
 });
-exitButton.addEventListener("click", exitExam);
-submitButton.addEventListener("click", submitAnswer);
+exitButton.addEventListener("click", exitExam); // やめるボタンは、うっかり押さないように click のまま
+
+// 数字パッドと回答ボタン用：指が触れた瞬間に反応するように登録する
+// ・pointerdown は「指（やマウス）が画面に触れた瞬間」に起きる。
+//   click は「指が離れたあと」にブラウザが判断して起きるので、すばやく続けて押すと遅れたり抜けたりする
+// ・click でも登録しておくのは、キーボードで押されたとき（Tab で選んで Space など）のため
+function addFastPressListener(button, action) {
+  let flashTimerId = null; // このボタンを暗くしている時間を数えるタイマーの番号
+
+  // 押したボタンを0.1秒だけ暗くして、押した感じが分かるようにする
+  function flash() {
+    clearTimeout(flashTimerId); // 続けて押したときは、前のタイマーを止めてから数え直す
+    button.classList.add("pressed");
+    flashTimerId = setTimeout(function () {
+      button.classList.remove("pressed");
+    }, PRESS_FLASH_MS);
+  }
+
+  button.addEventListener("pointerdown", function (event) {
+    // preventDefault は「ブラウザがふだんする動き」を止める。
+    // ここでは、ボタンにフォーカスが移ったり、文字が選ばれたりするのを止める
+    event.preventDefault();
+    flash();
+    action();
+  });
+
+  button.addEventListener("click", function (event) {
+    // event.detail は「何回続けて押されたか」。キーボードで押されたときだけ 0 になる。
+    // 指やマウスで押したときは、もう pointerdown で入力したので、ここでは何もしない（二重に入力しないため）
+    if (event.detail === 0) {
+      flash();
+      action();
+    }
+  });
+}
+
+addFastPressListener(submitButton, submitAnswer);
 
 // 数字パッドのボタン1つ1つに、押されたときの動きを登録する
 keyButtons.forEach(function (button) {
-  button.addEventListener("click", function () {
+  addFastPressListener(button, function () {
     pressKey(button.dataset.key); // dataset.key で data-key の値を取り出す
   });
 });
+
+// 問題画面では、ダブルタップでの拡大と、指でなぞったときのスクロールを止める
+// （すばやく同じ数字を2回押したときに、ダブルタップと間違われて画面が動かないようにする）
+quizScreen.addEventListener("dblclick", function (event) {
+  event.preventDefault();
+});
+// passive: false は「この関数の中で preventDefault をすることがある」とブラウザに伝える設定。
+// これがないと、ブラウザによっては touchmove の preventDefault が無視される
+quizScreen.addEventListener("touchmove", function (event) {
+  event.preventDefault();
+}, { passive: false });
 
 // パソコンで試すとき用：キーボードの数字・Backspace・Enter でも入力できる
 document.addEventListener("keydown", function (event) {
