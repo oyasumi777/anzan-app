@@ -1,6 +1,9 @@
 // ===== 設定 =====
 const TOTAL_QUESTIONS = 60;      // 模試の問題数
 const PRACTICE_QUESTIONS = 20;   // 練習の問題数
+const MITORI_QUESTIONS = 10;     // 見取り算の問題数
+const MITORI_NUMBER_COUNT = 10;  // 見取り算の1問でたす数の個数
+const MITORI_DIGITS = 4;         // 見取り算でたす数の桁数（1000〜9999）
 const TIME_LIMIT_SECONDS = 180;  // 制限時間（3分 = 180秒）
 const MAX_ANSWER_LENGTH = 8;     // 入力できる答えの最大の桁数
 const RECORDS_KEY = "anzan-records"; // 記録を保存するときの名前（localStorage のキー）
@@ -9,7 +12,7 @@ const CORRECT_WAIT_MS = 500;     // 練習で正解のとき、次の問題へ�
 const WRONG_WAIT_MS = 1800;      // 練習で不正解のとき、次の問題へ進むまでの時間（1.8秒）
 
 // ===== アプリの状態（今どうなっているか）を覚えておく変数 =====
-let mode = "multiplication"; // 今のモード。"multiplication"（かけ算）か "division"（わり算）
+let mode = "multiplication"; // 今のモード。"multiplication"（かけ算）、"division"（わり算）、"mitori"（見取り算）
 let examType = "mock";       // テストの種類。"mock"（模試）か "practice"（練習）
 let questions = [];     // 問題と、自分の答えを入れておく配列（模試は60問、練習は20問）
 let currentIndex = 0;   // 今の問題の番号（0 から数える。1問目は 0）
@@ -73,7 +76,12 @@ function formatTime(totalSeconds) {
 }
 
 // 問題を「3,458 × 48」や「7,998 ÷ 43」の形の文字にする
+// 見取り算は「1,234 + 5,678 + …」のように、10個の数を + でつなぐ
 function formatQuestion(question) {
+  if (mode === "mitori") {
+    // map は、配列の1つ1つを変えた新しい配列を作る。join は、配列を間に文字をはさんで1つの文字にする
+    return question.numbers.map(formatNumber).join(" + ");
+  }
   // 条件 ? A : B は「条件が正しければ A、ちがえば B」という意味
   const symbol = mode === "division" ? " ÷ " : " × ";
   return formatNumber(question.firstNumber) + symbol + formatNumber(question.secondNumber);
@@ -126,8 +134,11 @@ function chooseHardestDigits() {
   return Math.random() < 0.5 ? [4, 3] : [3, 4];
 }
 
-// 今のテストの種類に合わせて、問題数を返す
+// 今のモードとテストの種類に合わせて、問題数を返す
 function getQuestionCount() {
+  if (mode === "mitori") {
+    return MITORI_QUESTIONS;
+  }
   return examType === "practice" ? PRACTICE_QUESTIONS : TOTAL_QUESTIONS;
 }
 
@@ -169,6 +180,27 @@ function createDivisionQuestions() {
       firstNumber: divisor * quotient, // 割られる数（例：43 × 186 = 7,998）
       secondNumber: divisor,
       correctAnswer: quotient,
+      userAnswer: null
+    });
+  }
+  return list;
+}
+
+// 見取り算の問題をまとめて作って、配列にして返す
+// 1問は、4桁の数（1000〜9999）を10個たす問題
+function createMitoriQuestions() {
+  const list = [];
+  for (let i = 0; i < getQuestionCount(); i++) {
+    const numbers = [];
+    let sum = 0;
+    for (let j = 0; j < MITORI_NUMBER_COUNT; j++) {
+      const number = getRandomNumberWithDigits(MITORI_DIGITS);
+      numbers.push(number);
+      sum = sum + number;
+    }
+    list.push({
+      numbers: numbers,     // たす10個の数
+      correctAnswer: sum,   // 10個の合計
       userAnswer: null
     });
   }
@@ -262,6 +294,17 @@ function showBestRecords() {
 
 // ===== 最近の記録 =====
 
+// モードの名前を、日本語にして返す（例："mitori" → "見取り算"）
+function getModeName(selectedMode) {
+  if (selectedMode === "division") {
+    return "わり算";
+  }
+  if (selectedMode === "mitori") {
+    return "見取り算";
+  }
+  return "かけ算";
+}
+
 // 保存した日時を「12/20 13:05」の形にする（使っている機器の時刻に直す）
 function formatDate(isoText) {
   const date = new Date(isoText);
@@ -286,7 +329,7 @@ function showHistory() {
     const row = document.createElement("tr");
     addCell(row, formatDate(record.date));
     // 「かけ算 模試」「わり算 練習」のように、計算の種類とテストの種類を並べる
-    const modeName = record.mode === "division" ? "わり算" : "かけ算";
+    const modeName = getModeName(record.mode);
     const typeName = isPracticeRecord(record) ? "練習" : "模試";
     addCell(row, modeName + " " + typeName);
     addCell(row, record.correctCount + "問");
@@ -308,6 +351,8 @@ function startExamWithMode(selectedMode, selectedType) {
 function startExam() {
   if (mode === "division") {
     questions = createDivisionQuestions();
+  } else if (mode === "mitori") {
+    questions = createMitoriQuestions();
   } else {
     questions = createMultiplicationQuestions();
   }
