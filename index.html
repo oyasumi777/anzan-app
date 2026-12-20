@@ -4,18 +4,20 @@
   <meta charset="UTF-8">
   <!-- iPad の画面幅に合わせる。maximum-scale と user-scalable で、拡大して画面が動くのを防ぐ -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>かけ暗算テスト</title>
+  <title>暗算テスト</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <main>
     <!-- スタート画面 -->
     <section id="start-screen">
-      <h1>かけ暗算テスト</h1>
+      <h1>暗算テスト</h1>
       <p class="subtitle">60問・制限時間 3分</p>
       <p>3分たったら、そこでテストは終わりです。<br>
          結果は、最後にまとめて表示します。</p>
-      <button id="start-button">スタート</button>
+      <!-- 押したボタンの種類で、テストが始まる -->
+      <button id="multiplication-button">かけ算</button>
+      <button id="division-button">わり算</button>
     </section>
 
     <!-- 結果画面（最初は hidden で隠しておく） -->
@@ -24,6 +26,7 @@
       <p id="score"></p>
       <p id="time-used"></p>
       <button id="retry-button">もう一度</button>
+      <button id="home-button">最初の画面へ</button>
 
       <!-- 全60問の結果の表（中身は app.js で作る） -->
       <table id="result-table">

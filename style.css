@@ -105,7 +105,7 @@ button {
 /* 今の問題（大きく）。vw は画面の横幅の1%、vh は高さの1% */
 #question {
   margin: 0;
-  font-size: min(11vw, 13vh);
+  font-size: min(9vw, 13vh); /* わり算の長い問題（7桁 ÷ 4桁）も横に収まる大きさ */
   font-weight: bold;
   white-space: nowrap; /* 途中で改行しない */
 }
