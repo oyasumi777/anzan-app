@@ -2,6 +2,7 @@
 const TOTAL_QUESTIONS = 60;      // 問題数
 const TIME_LIMIT_SECONDS = 180;  // 制限時間（3分 = 180秒）
 const MAX_ANSWER_LENGTH = 8;     // 入力できる答えの最大の桁数
+const RECORDS_KEY = "anzan-records"; // 記録を保存するときの名前（localStorage のキー）
 
 // ===== アプリの状態（今どうなっているか）を覚えておく変数 =====
 let mode = "multiplication"; // 今のモード。"multiplication"（かけ算）か "division"（わり算）
@@ -134,6 +135,42 @@ function createDivisionQuestions() {
     });
   }
   return list;
+}
+
+// ===== 記録の保存 =====
+
+// 保存してある記録を、配列にして返す（まだ1つもなければ空の配列）
+function loadRecords() {
+  // try の中でエラーが起きたら、アプリを止めずに catch の中へ進む
+  try {
+    const savedText = localStorage.getItem(RECORDS_KEY);
+    if (savedText === null) {
+      return [];
+    }
+    return JSON.parse(savedText); // 文字列を、元の配列に戻す
+  } catch (error) {
+    console.error("記録を読み込めませんでした", error);
+    return [];
+  }
+}
+
+// テスト1回分の記録を、今までの記録の後ろに足して保存する
+function saveRecord(correctCount, usedSeconds) {
+  const records = loadRecords();
+  records.push({
+    date: new Date().toISOString(), // 終わった日時（世界標準時の文字列）
+    mode: mode,                     // "multiplication" か "division"
+    correctCount: correctCount,     // 正解した数
+    usedSeconds: usedSeconds        // かかった時間（秒）
+  });
+
+  // 保存できなくても、結果の画面は出せるようにする
+  try {
+    // localStorage には文字列しか入らないので、配列を文字列に変えてから保存する
+    localStorage.setItem(RECORDS_KEY, JSON.stringify(records));
+  } catch (error) {
+    console.error("記録を保存できませんでした", error);
+  }
 }
 
 // ===== テストの流れ =====
@@ -286,6 +323,7 @@ function finishExam() {
     timeUsedText.textContent = "時間切れ（" + currentIndex + " 問まで答えました）";
   }
 
+  saveRecord(correctCount, usedSeconds);
   showScreen(resultScreen);
 }
 
