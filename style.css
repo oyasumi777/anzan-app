@@ -34,11 +34,6 @@ h1 {
   margin-bottom: 0;
 }
 
-.subtitle {
-  margin-top: 4px;
-  color: #666;
-}
-
 /* ボタン（iPad で指で押しやすい大きさにする） */
 button {
   font-size: 28px;
