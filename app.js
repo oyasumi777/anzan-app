@@ -8,8 +8,6 @@ const TIME_LIMIT_SECONDS = 180;  // 制限時間（3分 = 180秒）
 const MAX_ANSWER_LENGTH = 8;     // 入力できる答えの最大の桁数
 const RECORDS_KEY = "anzan-records"; // 記録を保存するときの名前（localStorage のキー）
 const HISTORY_LIMIT = 10;        // 「最近の記録」に表示する件数
-const CORRECT_WAIT_MS = 500;     // 練習で正解のとき、次の問題へ進むまでの時間（0.5秒）
-const WRONG_WAIT_MS = 1800;      // 練習で不正解のとき、次の問題へ進むまでの時間（1.8秒）
 
 // ===== アプリの状態（今どうなっているか）を覚えておく変数 =====
 let mode = "multiplication"; // 今のモード。"multiplication"（かけ算）、"division"（わり算）、"mitori"（見取り算）
@@ -20,8 +18,6 @@ let typedAnswer = "";   // 数字パッドで入力中の答え（文字列）
 let startTime = 0;      // テストを始めた時刻
 let timerId = null;     // タイマーを止めるときに使う番号
 let isRunning = false;  // テスト中なら true
-let isShowingFeedback = false; // 練習で○×を表示している間は true（その間はボタンを押せない）
-let feedbackTimerId = null;    // ○×のあと「次の問題へ進む」予約を取り消すときに使う番号
 
 // ===== HTML の部品を取り出しておく =====
 const startScreen = document.getElementById("start-screen");
@@ -45,7 +41,6 @@ const nextQuestionText = document.getElementById("next-question");
 const mitoriQuestion = document.getElementById("mitori-question"); // 見取り算の表
 const mitoriBody = document.getElementById("mitori-body");         // 見取り算の表の中身
 const answerDisplay = document.getElementById("answer-display");
-const feedbackText = document.getElementById("feedback");
 const submitButton = document.getElementById("submit-button");
 const keyButtons = document.querySelectorAll(".key"); // 数字パッドのボタンを全部
 const scoreText = document.getElementById("score");
@@ -439,8 +434,8 @@ function updateAnswerDisplay() {
 
 // 数字パッドのキーが押されたとき
 function pressKey(key) {
-  // テスト中でないとき、○×を表示している間は何もしない
-  if (!isRunning || isShowingFeedback) {
+  // テスト中でないときは何もしない
+  if (!isRunning) {
     return;
   }
 
@@ -457,66 +452,14 @@ function pressKey(key) {
   updateAnswerDisplay();
 }
 
-// 答えを記録する。模試はすぐ次の問題へ、練習は○×を見せてから次の問題へ進む
+// 答えを記録して、次の問題へ進む（○×は、全部終わってから結果画面でまとめて出す）
 function submitAnswer() {
-  // テスト中でないとき、○×を表示している間、何も入力されていないときは何もしない
-  if (!isRunning || isShowingFeedback || typedAnswer === "") {
+  // テスト中でないとき、何も入力されていないときは何もしない
+  if (!isRunning || typedAnswer === "") {
     return;
   }
 
   questions[currentIndex].userAnswer = Number(typedAnswer);
-
-  // ○×をすぐ出すのは、練習のかけ算・わり算だけ（見取り算は最後にまとめて採点する）
-  if (examType === "practice" && mode !== "mitori") {
-    showFeedback();
-  } else {
-    goToNextQuestion(); // 模試は○×を出さずに進む（今までと同じ動き）
-  }
-}
-
-// 練習モード：今の問題の○×を表示して、少したったら次の問題へ進む
-function showFeedback() {
-  const question = questions[currentIndex];
-  const isCorrect = question.userAnswer === question.correctAnswer;
-
-  if (isCorrect) {
-    feedbackText.textContent = "○ 正解";
-    feedbackText.className = "correct"; // 緑の文字（結果の表と同じ色）
-  } else {
-    feedbackText.textContent = "× 正解は " + formatNumber(question.correctAnswer);
-    feedbackText.className = "wrong";   // 赤の文字
-  }
-  feedbackText.hidden = false;
-
-  // 表示している間は、数字パッドと回答ボタンを押せなくする
-  isShowingFeedback = true;
-  setKeypadDisabled(true);
-
-  // setTimeout は「指定したミリ秒のあとに、関数を1回だけ動かす」予約をする
-  const waitTime = isCorrect ? CORRECT_WAIT_MS : WRONG_WAIT_MS;
-  feedbackTimerId = setTimeout(function () {
-    hideFeedback();
-    goToNextQuestion();
-  }, waitTime);
-}
-
-// ○×の表示を消して、ボタンを押せるように戻す
-function hideFeedback() {
-  feedbackText.hidden = true;
-  isShowingFeedback = false;
-  setKeypadDisabled(false);
-}
-
-// 数字パッドと回答ボタンを、押せなくする（true）／押せるように戻す（false）
-function setKeypadDisabled(disabled) {
-  keyButtons.forEach(function (button) {
-    button.disabled = disabled;
-  });
-  submitButton.disabled = disabled;
-}
-
-// 次の問題へ進む。最後の問題だったら、テストを終わる
-function goToNextQuestion() {
   currentIndex = currentIndex + 1;
 
   // ぜんぶ答えたら終わり
@@ -535,9 +478,6 @@ function exitExam() {
   }
   isRunning = false;
   clearInterval(timerId); // タイマーを止める
-  // ○×の表示中にやめたときは、「次の問題へ進む」予約を取り消して、表示も消す
-  clearTimeout(feedbackTimerId);
-  hideFeedback();
   showScreen(startScreen);
 }
 

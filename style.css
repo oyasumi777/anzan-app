@@ -135,9 +135,13 @@ button {
 }
 
 /* 今の問題（大きく）。vw は画面の横幅の1%、vh は高さの1% */
+/* 問題画面では、vh の次の行に同じ指定を dvh（今見えている画面の高さの1%）で書く。
+   iPad の Safari では、vh はアドレスバーが隠れたときの高さで計算されて大きすぎるため、dvh を使う。
+   dvh がわからない古いブラウザは、前の行の vh を使う */
 #question {
   margin: 0;
   font-size: min(9vw, 13vh); /* わり算の長い問題（7桁 ÷ 4桁）も横に収まる大きさ */
+  font-size: min(9vw, 13dvh);
   font-weight: bold;
   white-space: nowrap; /* 途中で改行しない */
 }
@@ -145,39 +149,12 @@ button {
 /* 次の問題（小さく、灰色で） */
 #next-question {
   margin: 2vh 0 0;
+  margin: 2dvh 0 0;
   height: 1.4em; /* 最後の問題で空になっても、高さを変えない */
   font-size: min(5vw, 5vh);
+  font-size: min(5vw, 5dvh);
   color: #888;
   white-space: nowrap;
-}
-
-/* 練習モードの○×表示：問題の上に重ねて、上半分いっぱいに表示する */
-#feedback {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  font-size: min(8vw, 11vh);
-  font-weight: bold;
-  white-space: nowrap;
-  background-color: rgba(255, 255, 255, 0.92); /* 少しだけ透ける白 */
-}
-
-/* 「何問目か」と「やめる」ボタンは、○×表示の上に出す（z-index は重なりの順番。大きいほど上） */
-#progress,
-#exit-button {
-  z-index: 1;
-}
-
-/* 押せない間のボタンは、うすく表示する */
-.key:disabled,
-#submit-button:disabled {
-  opacity: 0.4;
 }
 
 /* ===== 見取り算の問題画面 ===== */
@@ -195,11 +172,13 @@ button {
 #mitori-question {
   border-collapse: collapse;
   font-size: 3.8vh;
+  font-size: 3.8dvh;
   font-weight: bold;
 }
 
 #mitori-question td {
   height: 4.8vh; /* 1行の高さ。10行で 48vh になり、上の 60% に収まる */
+  height: 4.8dvh;
   padding: 0 0.6em;
 }
 
@@ -237,9 +216,12 @@ button {
 /* 入力した数字（大きさを固定して、数字が増えても形が変わらないようにする） */
 #answer-display {
   height: 9vh;
+  height: 9dvh;
   line-height: 9vh;
+  line-height: 9dvh;
   padding: 0 20px;
   font-size: 6vh;
+  font-size: 6dvh;
   font-weight: bold;
   text-align: right;
   white-space: nowrap;
@@ -247,6 +229,7 @@ button {
   background-color: white;
   border: 2px solid #999;
   border-radius: 8px;
+  flex-shrink: 0; /* 場所が足りなくても、入力欄は縮めない（縮むと数字が欠けて見えるため） */
 }
 
 /* 数字パッド：グリッド（マス目）で 4列 × 4行 に並べる */
@@ -254,7 +237,9 @@ button {
   flex: 1; /* 下半分の残りの高さを全部使う */
   display: grid;
   grid-template-columns: 1fr 1fr 1fr 1.3fr; /* 右の列（回答ボタン）だけ少し広く */
-  grid-template-rows: repeat(4, 1fr);
+  /* minmax(0, 1fr) は「4行で同じ高さに分ける。場所が足りなければ、ボタンのほうが低くなってよい」 */
+  grid-template-rows: repeat(4, minmax(0, 1fr));
+  min-height: 0; /* 場所が足りないときは、入力欄ではなく数字パッドが縮む */
   gap: 10px;
 }
 
@@ -263,6 +248,7 @@ button {
   margin: 0;
   padding: 0;
   font-size: 4.5vh;
+  font-size: 4.5dvh;
   background-color: white;
   color: #333;
   border: 2px solid #ccc;
@@ -280,6 +266,7 @@ button {
   margin: 0;
   padding: 0;
   font-size: 4.5vh;
+  font-size: 4.5dvh;
 }
 
 #submit-button:active {
