@@ -566,7 +566,11 @@ function finishExam() {
     // 表の1行（tr）を作り、マス（td）を5つ入れる
     const row = document.createElement("tr");
     addCell(row, i + 1);
-    addCell(row, formatQuestion(question));
+    const questionCell = addCell(row, formatQuestion(question));
+    // 見取り算の問題は10個の数があって長いので、小さい文字にする
+    if (mode === "mitori") {
+      questionCell.className = "mitori-numbers";
+    }
     // 答えていない問題は「—」と表示する
     addCell(row, question.userAnswer === null ? "—" : formatNumber(question.userAnswer));
     addCell(row, formatNumber(question.correctAnswer));

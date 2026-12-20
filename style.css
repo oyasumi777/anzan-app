@@ -321,6 +321,12 @@ button {
   background-color: #e5e7eb;
 }
 
+/* 結果の表で、見取り算の問題（10個の数）は小さい文字で表示する */
+#result-table .mitori-numbers {
+  font-size: 13px;
+  color: #555;
+}
+
 /* ○×の色 */
 .correct {
   color: #16a34a; /* 緑 */
