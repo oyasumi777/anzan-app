@@ -54,6 +54,18 @@ button {
 
 /* ===== スタート画面 ===== */
 
+/* 「模試」「練習」のまとまり（白い箱に入れて、区切りをわかりやすくする） */
+.exam-type {
+  margin-top: 24px;
+  padding: 8px 16px 20px;
+  background-color: white;
+  border-radius: 12px;
+}
+
+.exam-type h2 {
+  margin-bottom: 0;
+}
+
 /* 「ボタンと自己ベスト」の組を、横に2つ並べる */
 .mode-list {
   display: flex;
@@ -137,6 +149,35 @@ button {
   font-size: min(5vw, 5vh);
   color: #888;
   white-space: nowrap;
+}
+
+/* 練習モードの○×表示：問題の上に重ねて、上半分いっぱいに表示する */
+#feedback {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: min(8vw, 11vh);
+  font-weight: bold;
+  white-space: nowrap;
+  background-color: rgba(255, 255, 255, 0.92); /* 少しだけ透ける白 */
+}
+
+/* 「何問目か」と「やめる」ボタンは、○×表示の上に出す（z-index は重なりの順番。大きいほど上） */
+#progress,
+#exit-button {
+  z-index: 1;
+}
+
+/* 押せない間のボタンは、うすく表示する */
+.key:disabled,
+#submit-button:disabled {
+  opacity: 0.4;
 }
 
 /* 下半分：入力欄と数字パッド */

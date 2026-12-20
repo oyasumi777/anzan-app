@@ -1,18 +1,24 @@
 // ===== 設定 =====
-const TOTAL_QUESTIONS = 60;      // 問題数
+const TOTAL_QUESTIONS = 60;      // 模試の問題数
+const PRACTICE_QUESTIONS = 20;   // 練習の問題数
 const TIME_LIMIT_SECONDS = 180;  // 制限時間（3分 = 180秒）
 const MAX_ANSWER_LENGTH = 8;     // 入力できる答えの最大の桁数
 const RECORDS_KEY = "anzan-records"; // 記録を保存するときの名前（localStorage のキー）
 const HISTORY_LIMIT = 10;        // 「最近の記録」に表示する件数
+const CORRECT_WAIT_MS = 500;     // 練習で正解のとき、次の問題へ進むまでの時間（0.5秒）
+const WRONG_WAIT_MS = 1800;      // 練習で不正解のとき、次の問題へ進むまでの時間（1.8秒）
 
 // ===== アプリの状態（今どうなっているか）を覚えておく変数 =====
 let mode = "multiplication"; // 今のモード。"multiplication"（かけ算）か "division"（わり算）
-let questions = [];     // 60問の問題と、自分の答えを入れておく配列
+let examType = "mock";       // テストの種類。"mock"（模試）か "practice"（練習）
+let questions = [];     // 問題と、自分の答えを入れておく配列（模試は60問、練習は20問）
 let currentIndex = 0;   // 今の問題の番号（0 から数える。1問目は 0）
 let typedAnswer = "";   // 数字パッドで入力中の答え（文字列）
 let startTime = 0;      // テストを始めた時刻
 let timerId = null;     // タイマーを止めるときに使う番号
 let isRunning = false;  // テスト中なら true
+let isShowingFeedback = false; // 練習で○×を表示している間は true（その間はボタンを押せない）
+let feedbackTimerId = null;    // ○×のあと「次の問題へ進む」予約を取り消すときに使う番号
 
 // ===== HTML の部品を取り出しておく =====
 const startScreen = document.getElementById("start-screen");
@@ -20,6 +26,8 @@ const quizScreen = document.getElementById("quiz-screen");
 const resultScreen = document.getElementById("result-screen");
 const multiplicationButton = document.getElementById("multiplication-button");
 const divisionButton = document.getElementById("division-button");
+const practiceMultiplicationButton = document.getElementById("practice-multiplication-button");
+const practiceDivisionButton = document.getElementById("practice-division-button");
 const retryButton = document.getElementById("retry-button");
 const homeButton = document.getElementById("home-button");
 const exitButton = document.getElementById("exit-button");
@@ -31,6 +39,7 @@ const progressText = document.getElementById("progress");
 const questionText = document.getElementById("question");
 const nextQuestionText = document.getElementById("next-question");
 const answerDisplay = document.getElementById("answer-display");
+const feedbackText = document.getElementById("feedback");
 const submitButton = document.getElementById("submit-button");
 const keyButtons = document.querySelectorAll(".key"); // 数字パッドのボタンを全部
 const scoreText = document.getElementById("score");
@@ -108,15 +117,33 @@ function chooseDigits(index) {
     }
     return Math.random() < 0.5 ? [4, 2] : [2, 4];
   }
-  // 41〜60問目：桁数の合計が7（4桁×3桁 か 3桁×4桁）
+  // 41〜60問目：桁数の合計が7
+  return chooseHardestDigits();
+}
+
+// 桁数の合計が7（4桁×3桁 か 3桁×4桁）。模試の41〜60問目と、練習の全問で使う
+function chooseHardestDigits() {
   return Math.random() < 0.5 ? [4, 3] : [3, 4];
 }
 
-// かけ算の問題を60問まとめて作って、配列にして返す
+// 今のテストの種類に合わせて、問題数を返す
+function getQuestionCount() {
+  return examType === "practice" ? PRACTICE_QUESTIONS : TOTAL_QUESTIONS;
+}
+
+// 今のテストの種類に合わせて、index 番目（0から数える）の問題の桁数を決める
+function chooseDigitsForExam(index) {
+  if (examType === "practice") {
+    return chooseHardestDigits(); // 練習は全問、いちばん難しい桁数
+  }
+  return chooseDigits(index);
+}
+
+// かけ算の問題をまとめて作って、配列にして返す
 function createMultiplicationQuestions() {
   const list = [];
-  for (let i = 0; i < TOTAL_QUESTIONS; i++) {
-    const digits = chooseDigits(i);
+  for (let i = 0; i < getQuestionCount(); i++) {
+    const digits = chooseDigitsForExam(i);
     const firstNumber = getRandomNumberWithDigits(digits[0]);
     const secondNumber = getRandomNumberWithDigits(digits[1]);
     // 1問ぶんの情報を1つのオブジェクト（名前付きの値のまとまり）にする
@@ -130,12 +157,12 @@ function createMultiplicationQuestions() {
   return list;
 }
 
-// わり算の問題を60問まとめて作って、配列にして返す
+// わり算の問題をまとめて作って、配列にして返す
 // 必ず割り切れるように、「割る数」と「答え」を先に決めて、割られる数を逆算する
 function createDivisionQuestions() {
   const list = [];
-  for (let i = 0; i < TOTAL_QUESTIONS; i++) {
-    const digits = chooseDigits(i);
+  for (let i = 0; i < getQuestionCount(); i++) {
+    const digits = chooseDigitsForExam(i);
     const divisor = getRandomNumberWithDigits(digits[0]);  // 割る数
     const quotient = getRandomNumberWithDigits(digits[1]); // 答え（商）
     list.push({
@@ -171,6 +198,7 @@ function saveRecord(correctCount, usedSeconds) {
   records.push({
     date: new Date().toISOString(), // 終わった日時（世界標準時の文字列）
     mode: mode,                     // "multiplication" か "division"
+    examType: examType,             // "mock"（模試）か "practice"（練習）
     correctCount: correctCount,     // 正解した数
     usedSeconds: usedSeconds        // かかった時間（秒）
   });
@@ -184,6 +212,12 @@ function saveRecord(correctCount, usedSeconds) {
   }
 }
 
+// 記録が練習なら true を返す
+// 前に保存した記録には examType がないので、"practice" でなければ模試として扱う
+function isPracticeRecord(record) {
+  return record.examType === "practice";
+}
+
 // ===== 自己ベスト =====
 
 // 記録 a が記録 b より良ければ true を返す
@@ -194,11 +228,12 @@ function isBetterRecord(a, b) {
   return a.usedSeconds < b.usedSeconds; // 同じ数なら、時間が短い方が良い
 }
 
-// 指定したモードの自己ベストを返す（記録がなければ null）
+// 指定したモードの、模試の自己ベストを返す（記録がなければ null）
 function findBestRecord(selectedMode) {
   // filter は、条件に合うものだけを取り出して、新しい配列を作る
+  // 自己ベストは模試だけで比べるので、練習の記録は入れない
   const modeRecords = loadRecords().filter(function (record) {
-    return record.mode === selectedMode;
+    return record.mode === selectedMode && !isPracticeRecord(record);
   });
 
   // 1つずつ見て、今までの1位より良ければ入れ替える
@@ -250,7 +285,10 @@ function showHistory() {
     const record = recentRecords[i];
     const row = document.createElement("tr");
     addCell(row, formatDate(record.date));
-    addCell(row, record.mode === "division" ? "わり算" : "かけ算");
+    // 「かけ算 模試」「わり算 練習」のように、計算の種類とテストの種類を並べる
+    const modeName = record.mode === "division" ? "わり算" : "かけ算";
+    const typeName = isPracticeRecord(record) ? "練習" : "模試";
+    addCell(row, modeName + " " + typeName);
     addCell(row, record.correctCount + "問");
     addCell(row, formatTime(record.usedSeconds));
     historyBody.appendChild(row);
@@ -259,9 +297,10 @@ function showHistory() {
 
 // ===== テストの流れ =====
 
-// 選んだモードを覚えてから、テストを始める
-function startExamWithMode(selectedMode) {
+// 選んだモードとテストの種類を覚えてから、テストを始める
+function startExamWithMode(selectedMode, selectedType) {
   mode = selectedMode;
+  examType = selectedType;
   startExam();
 }
 
@@ -279,8 +318,11 @@ function startExam() {
   showScreen(quizScreen);
   showQuestion();
 
-  // 0.5秒ごとに、制限時間が来ていないか調べる（残り時間は表示しない）
-  timerId = setInterval(checkTimeLimit, 500);
+  // 模試のときだけ、0.5秒ごとに制限時間が来ていないか調べる（残り時間は表示しない）
+  // 練習は時間制限がないので、タイマーは使わない
+  if (examType === "mock") {
+    timerId = setInterval(checkTimeLimit, 500);
+  }
 }
 
 // 始めてから何秒たったかを返す
@@ -297,12 +339,12 @@ function checkTimeLimit() {
 
 // 今の問題と、次の問題を表示する
 function showQuestion() {
-  progressText.textContent = (currentIndex + 1) + " / " + TOTAL_QUESTIONS;
+  progressText.textContent = (currentIndex + 1) + " / " + questions.length;
   questionText.textContent = formatQuestion(questions[currentIndex]) + " =";
 
   // 次の問題があれば、小さく表示する（最後の問題なら空にする）
   const nextIndex = currentIndex + 1;
-  if (nextIndex < TOTAL_QUESTIONS) {
+  if (nextIndex < questions.length) {
     nextQuestionText.textContent = "次：" + formatQuestion(questions[nextIndex]);
   } else {
     nextQuestionText.textContent = "";
@@ -323,7 +365,8 @@ function updateAnswerDisplay() {
 
 // 数字パッドのキーが押されたとき
 function pressKey(key) {
-  if (!isRunning) {
+  // テスト中でないとき、○×を表示している間は何もしない
+  if (!isRunning || isShowingFeedback) {
     return;
   }
 
@@ -340,18 +383,69 @@ function pressKey(key) {
   updateAnswerDisplay();
 }
 
-// 答えを記録して、次の問題へ進む（○×はまだ出さない）
+// 答えを記録する。模試はすぐ次の問題へ、練習は○×を見せてから次の問題へ進む
 function submitAnswer() {
-  // テスト中でないとき、何も入力されていないときは何もしない
-  if (!isRunning || typedAnswer === "") {
+  // テスト中でないとき、○×を表示している間、何も入力されていないときは何もしない
+  if (!isRunning || isShowingFeedback || typedAnswer === "") {
     return;
   }
 
   questions[currentIndex].userAnswer = Number(typedAnswer);
+
+  if (examType === "practice") {
+    showFeedback();
+  } else {
+    goToNextQuestion(); // 模試は○×を出さずに進む（今までと同じ動き）
+  }
+}
+
+// 練習モード：今の問題の○×を表示して、少したったら次の問題へ進む
+function showFeedback() {
+  const question = questions[currentIndex];
+  const isCorrect = question.userAnswer === question.correctAnswer;
+
+  if (isCorrect) {
+    feedbackText.textContent = "○ 正解";
+    feedbackText.className = "correct"; // 緑の文字（結果の表と同じ色）
+  } else {
+    feedbackText.textContent = "× 正解は " + formatNumber(question.correctAnswer);
+    feedbackText.className = "wrong";   // 赤の文字
+  }
+  feedbackText.hidden = false;
+
+  // 表示している間は、数字パッドと回答ボタンを押せなくする
+  isShowingFeedback = true;
+  setKeypadDisabled(true);
+
+  // setTimeout は「指定したミリ秒のあとに、関数を1回だけ動かす」予約をする
+  const waitTime = isCorrect ? CORRECT_WAIT_MS : WRONG_WAIT_MS;
+  feedbackTimerId = setTimeout(function () {
+    hideFeedback();
+    goToNextQuestion();
+  }, waitTime);
+}
+
+// ○×の表示を消して、ボタンを押せるように戻す
+function hideFeedback() {
+  feedbackText.hidden = true;
+  isShowingFeedback = false;
+  setKeypadDisabled(false);
+}
+
+// 数字パッドと回答ボタンを、押せなくする（true）／押せるように戻す（false）
+function setKeypadDisabled(disabled) {
+  keyButtons.forEach(function (button) {
+    button.disabled = disabled;
+  });
+  submitButton.disabled = disabled;
+}
+
+// 次の問題へ進む。最後の問題だったら、テストを終わる
+function goToNextQuestion() {
   currentIndex = currentIndex + 1;
 
-  // 60問ぜんぶ答えたら終わり
-  if (currentIndex >= TOTAL_QUESTIONS) {
+  // ぜんぶ答えたら終わり
+  if (currentIndex >= questions.length) {
     finishExam();
     return;
   }
@@ -366,6 +460,9 @@ function exitExam() {
   }
   isRunning = false;
   clearInterval(timerId); // タイマーを止める
+  // ○×の表示中にやめたときは、「次の問題へ進む」予約を取り消して、表示も消す
+  clearTimeout(feedbackTimerId);
+  hideFeedback();
   showScreen(startScreen);
 }
 
@@ -374,7 +471,11 @@ function finishExam() {
   isRunning = false;
   clearInterval(timerId); // タイマーを止める
 
-  const usedSeconds = Math.min(getElapsedSeconds(), TIME_LIMIT_SECONDS);
+  // 模試は制限時間より長くならないようにする。練習はかかった時間をそのまま使う
+  let usedSeconds = getElapsedSeconds();
+  if (examType === "mock") {
+    usedSeconds = Math.min(usedSeconds, TIME_LIMIT_SECONDS);
+  }
   let correctCount = 0;
 
   // 前回の結果の表を消してから、新しく作る
@@ -400,8 +501,8 @@ function finishExam() {
     resultBody.appendChild(row);
   }
 
-  scoreText.textContent = TOTAL_QUESTIONS + " 問中 " + correctCount + " 問 せいかい！";
-  if (currentIndex >= TOTAL_QUESTIONS) {
+  scoreText.textContent = questions.length + " 問中 " + correctCount + " 問 せいかい！";
+  if (currentIndex >= questions.length) {
     timeUsedText.textContent = "かかった時間 " + formatTime(usedSeconds);
   } else {
     timeUsedText.textContent = "時間切れ（" + currentIndex + " 問まで答えました）";
@@ -420,13 +521,21 @@ function addCell(row, text) {
 }
 
 // ===== ボタンを押したときに動く関数を登録する =====
+// 模試のボタン
 multiplicationButton.addEventListener("click", function () {
-  startExamWithMode("multiplication");
+  startExamWithMode("multiplication", "mock");
 });
 divisionButton.addEventListener("click", function () {
-  startExamWithMode("division");
+  startExamWithMode("division", "mock");
 });
-retryButton.addEventListener("click", startExam); // 直前と同じモードでもう一度
+// 練習のボタン
+practiceMultiplicationButton.addEventListener("click", function () {
+  startExamWithMode("multiplication", "practice");
+});
+practiceDivisionButton.addEventListener("click", function () {
+  startExamWithMode("division", "practice");
+});
+retryButton.addEventListener("click", startExam); // 直前と同じモード・同じ種類でもう一度
 homeButton.addEventListener("click", function () {
   showScreen(startScreen); // 最初の画面に戻って、モードを選び直せるようにする
 });

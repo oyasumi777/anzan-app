@@ -12,19 +12,36 @@
     <!-- スタート画面 -->
     <section id="start-screen">
       <h1>暗算テスト</h1>
-      <p class="subtitle">60問・制限時間 3分</p>
-      <p>3分たったら、そこでテストは終わりです。<br>
-         結果は、最後にまとめて表示します。</p>
-      <!-- 押したボタンの種類で、テストが始まる -->
-      <div class="mode-list">
-        <div>
-          <button id="multiplication-button">かけ算</button>
-          <!-- 自己ベスト（中身は app.js で入れる） -->
-          <p id="multiplication-best" class="best-record"></p>
+
+      <!-- 模試：60問・3分 -->
+      <div class="exam-type">
+        <h2>模試</h2>
+        <p class="subtitle">60問・制限時間 3分</p>
+        <p>3分たったら、そこでテストは終わりです。<br>
+           結果は、最後にまとめて表示します。</p>
+        <!-- 押したボタンの種類で、テストが始まる -->
+        <div class="mode-list">
+          <div>
+            <button id="multiplication-button">かけ算</button>
+            <!-- 自己ベスト（中身は app.js で入れる） -->
+            <p id="multiplication-best" class="best-record"></p>
+          </div>
+          <div>
+            <button id="division-button">わり算</button>
+            <p id="division-best" class="best-record"></p>
+          </div>
         </div>
-        <div>
-          <button id="division-button">わり算</button>
-          <p id="division-best" class="best-record"></p>
+      </div>
+
+      <!-- 練習：20問・時間制限なし -->
+      <div class="exam-type">
+        <h2>練習</h2>
+        <p class="subtitle">20問・時間制限なし</p>
+        <p>模試の41〜60問目と同じ難しさの問題です。<br>
+           1問答えるごとに、○×がすぐに出ます。</p>
+        <div class="mode-list">
+          <button id="practice-multiplication-button">かけ算</button>
+          <button id="practice-division-button">わり算</button>
         </div>
       </div>
 
@@ -53,7 +70,7 @@
       <button id="retry-button">もう一度</button>
       <button id="home-button">最初の画面へ</button>
 
-      <!-- 全60問の結果の表（中身は app.js で作る） -->
+      <!-- 全問の結果の表（中身は app.js で作る） -->
       <table id="result-table">
         <thead>
           <tr>
@@ -77,6 +94,8 @@
       <button id="exit-button">やめる</button>
       <p id="question"></p>
       <p id="next-question"></p>
+      <!-- 練習モードで、答えるたびに出す「○ 正解」「× 正解は…」（最初は隠しておく） -->
+      <p id="feedback" hidden></p>
     </div>
 
     <!-- 下半分：入力した数字と、数字パッド -->
