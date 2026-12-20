@@ -113,6 +113,24 @@ function createQuestions() {
   return list;
 }
 
+// わり算の問題を60問まとめて作って、配列にして返す
+// 必ず割り切れるように、「割る数」と「答え」を先に決めて、割られる数を逆算する
+function createDivisionQuestions() {
+  const list = [];
+  for (let i = 0; i < TOTAL_QUESTIONS; i++) {
+    const digits = chooseDigits(i);
+    const divisor = getRandomNumberWithDigits(digits[0]);  // 割る数
+    const quotient = getRandomNumberWithDigits(digits[1]); // 答え（商）
+    list.push({
+      firstNumber: divisor * quotient, // 割られる数（例：43 × 186 = 7,998）
+      secondNumber: divisor,
+      correctAnswer: quotient,
+      userAnswer: null
+    });
+  }
+  return list;
+}
+
 // ===== テストの流れ =====
 
 // テストを最初から始める
