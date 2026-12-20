@@ -4,6 +4,7 @@ const TIME_LIMIT_SECONDS = 180;  // 制限時間（3分 = 180秒）
 const MAX_ANSWER_LENGTH = 8;     // 入力できる答えの最大の桁数
 
 // ===== アプリの状態（今どうなっているか）を覚えておく変数 =====
+let mode = "multiplication"; // 今のモード。"multiplication"（かけ算）か "division"（わり算）
 let questions = [];     // 60問の問題と、自分の答えを入れておく配列
 let currentIndex = 0;   // 今の問題の番号（0 から数える。1問目は 0）
 let typedAnswer = "";   // 数字パッドで入力中の答え（文字列）
@@ -15,8 +16,10 @@ let isRunning = false;  // テスト中なら true
 const startScreen = document.getElementById("start-screen");
 const quizScreen = document.getElementById("quiz-screen");
 const resultScreen = document.getElementById("result-screen");
-const startButton = document.getElementById("start-button");
+const multiplicationButton = document.getElementById("multiplication-button");
+const divisionButton = document.getElementById("division-button");
 const retryButton = document.getElementById("retry-button");
+const homeButton = document.getElementById("home-button");
 const exitButton = document.getElementById("exit-button");
 const progressText = document.getElementById("progress");
 const questionText = document.getElementById("question");
@@ -54,9 +57,11 @@ function formatTime(totalSeconds) {
   return minutes + ":" + String(seconds).padStart(2, "0");
 }
 
-// 問題を「3,458 × 48」の形の文字にする
+// 問題を「3,458 × 48」や「7,998 ÷ 43」の形の文字にする
 function formatQuestion(question) {
-  return formatNumber(question.firstNumber) + " × " + formatNumber(question.secondNumber);
+  // 条件 ? A : B は「条件が正しければ A、ちがえば B」という意味
+  const symbol = mode === "division" ? " ÷ " : " × ";
+  return formatNumber(question.firstNumber) + symbol + formatNumber(question.secondNumber);
 }
 
 // 3つの画面のうち、1つだけを表示する
@@ -95,8 +100,8 @@ function chooseDigits(index) {
   return Math.random() < 0.5 ? [4, 3] : [3, 4];
 }
 
-// 60問をまとめて作って、配列にして返す
-function createQuestions() {
+// かけ算の問題を60問まとめて作って、配列にして返す
+function createMultiplicationQuestions() {
   const list = [];
   for (let i = 0; i < TOTAL_QUESTIONS; i++) {
     const digits = chooseDigits(i);
@@ -113,11 +118,39 @@ function createQuestions() {
   return list;
 }
 
+// わり算の問題を60問まとめて作って、配列にして返す
+// 必ず割り切れるように、「割る数」と「答え」を先に決めて、割られる数を逆算する
+function createDivisionQuestions() {
+  const list = [];
+  for (let i = 0; i < TOTAL_QUESTIONS; i++) {
+    const digits = chooseDigits(i);
+    const divisor = getRandomNumberWithDigits(digits[0]);  // 割る数
+    const quotient = getRandomNumberWithDigits(digits[1]); // 答え（商）
+    list.push({
+      firstNumber: divisor * quotient, // 割られる数（例：43 × 186 = 7,998）
+      secondNumber: divisor,
+      correctAnswer: quotient,
+      userAnswer: null
+    });
+  }
+  return list;
+}
+
 // ===== テストの流れ =====
 
-// テストを最初から始める
+// 選んだモードを覚えてから、テストを始める
+function startExamWithMode(selectedMode) {
+  mode = selectedMode;
+  startExam();
+}
+
+// 今のモードで、テストを最初から始める
 function startExam() {
-  questions = createQuestions();
+  if (mode === "division") {
+    questions = createDivisionQuestions();
+  } else {
+    questions = createMultiplicationQuestions();
+  }
   currentIndex = 0;
   startTime = Date.now(); // 今の時刻（ミリ秒）を覚えておく
   isRunning = true;
@@ -265,8 +298,16 @@ function addCell(row, text) {
 }
 
 // ===== ボタンを押したときに動く関数を登録する =====
-startButton.addEventListener("click", startExam);
-retryButton.addEventListener("click", startExam);
+multiplicationButton.addEventListener("click", function () {
+  startExamWithMode("multiplication");
+});
+divisionButton.addEventListener("click", function () {
+  startExamWithMode("division");
+});
+retryButton.addEventListener("click", startExam); // 直前と同じモードでもう一度
+homeButton.addEventListener("click", function () {
+  showScreen(startScreen); // 最初の画面に戻って、モードを選び直せるようにする
+});
 exitButton.addEventListener("click", exitExam);
 submitButton.addEventListener("click", submitAnswer);
 
