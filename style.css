@@ -52,6 +52,21 @@ button {
   touch-action: manipulation; /* ダブルタップで拡大しないようにする */
 }
 
+/* ===== スタート画面 ===== */
+
+/* 「ボタンと自己ベスト」の組を、横に2つ並べる */
+.mode-list {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+}
+
+/* 自己ベスト（ボタンの下に表示する） */
+.best-record {
+  margin: 0;
+  color: #666;
+}
+
 /* ===== 問題画面 ===== */
 
 /* 画面いっぱいに固定して、上下に2つに分ける */

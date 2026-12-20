@@ -22,6 +22,8 @@ const divisionButton = document.getElementById("division-button");
 const retryButton = document.getElementById("retry-button");
 const homeButton = document.getElementById("home-button");
 const exitButton = document.getElementById("exit-button");
+const multiplicationBestText = document.getElementById("multiplication-best");
+const divisionBestText = document.getElementById("division-best");
 const progressText = document.getElementById("progress");
 const questionText = document.getElementById("question");
 const nextQuestionText = document.getElementById("next-question");
@@ -71,6 +73,11 @@ function showScreen(screen) {
   quizScreen.hidden = true;
   resultScreen.hidden = true;
   screen.hidden = false;
+
+  // スタート画面に戻るたびに、自己ベストを新しくする
+  if (screen === startScreen) {
+    showBestRecords();
+  }
 
   // 問題画面のときだけ、ページをスクロールさせない
   if (screen === quizScreen) {
@@ -171,6 +178,47 @@ function saveRecord(correctCount, usedSeconds) {
   } catch (error) {
     console.error("記録を保存できませんでした", error);
   }
+}
+
+// ===== 自己ベスト =====
+
+// 記録 a が記録 b より良ければ true を返す
+function isBetterRecord(a, b) {
+  if (a.correctCount !== b.correctCount) {
+    return a.correctCount > b.correctCount; // 正解した数が多い方が良い
+  }
+  return a.usedSeconds < b.usedSeconds; // 同じ数なら、時間が短い方が良い
+}
+
+// 指定したモードの自己ベストを返す（記録がなければ null）
+function findBestRecord(selectedMode) {
+  // filter は、条件に合うものだけを取り出して、新しい配列を作る
+  const modeRecords = loadRecords().filter(function (record) {
+    return record.mode === selectedMode;
+  });
+
+  // 1つずつ見て、今までの1位より良ければ入れ替える
+  let best = null;
+  for (let i = 0; i < modeRecords.length; i++) {
+    if (best === null || isBetterRecord(modeRecords[i], best)) {
+      best = modeRecords[i];
+    }
+  }
+  return best;
+}
+
+// 自己ベストを、表示する文字にする
+function formatBestRecord(best) {
+  if (best === null) {
+    return "まだ記録がありません";
+  }
+  return "自己ベスト " + best.correctCount + "問（" + formatTime(best.usedSeconds) + "）";
+}
+
+// スタート画面に、かけ算とわり算の自己ベストを表示する
+function showBestRecords() {
+  multiplicationBestText.textContent = formatBestRecord(findBestRecord("multiplication"));
+  divisionBestText.textContent = formatBestRecord(findBestRecord("division"));
 }
 
 // ===== テストの流れ =====
@@ -370,3 +418,6 @@ document.addEventListener("keydown", function (event) {
     submitAnswer();
   }
 });
+
+// ページを開いたときに、自己ベストを表示する
+showBestRecords();
