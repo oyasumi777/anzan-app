@@ -16,8 +16,33 @@
       <p>3分たったら、そこでテストは終わりです。<br>
          結果は、最後にまとめて表示します。</p>
       <!-- 押したボタンの種類で、テストが始まる -->
-      <button id="multiplication-button">かけ算</button>
-      <button id="division-button">わり算</button>
+      <div class="mode-list">
+        <div>
+          <button id="multiplication-button">かけ算</button>
+          <!-- 自己ベスト（中身は app.js で入れる） -->
+          <p id="multiplication-best" class="best-record"></p>
+        </div>
+        <div>
+          <button id="division-button">わり算</button>
+          <p id="division-best" class="best-record"></p>
+        </div>
+      </div>
+
+      <!-- 最近の記録（記録がないときは隠しておく。表の中身は app.js で作る） -->
+      <div id="history" hidden>
+        <h2>最近の記録</h2>
+        <table id="history-table">
+          <thead>
+            <tr>
+              <th>日時</th>
+              <th>種類</th>
+              <th>正解</th>
+              <th>時間</th>
+            </tr>
+          </thead>
+          <tbody id="history-body"></tbody>
+        </table>
+      </div>
     </section>
 
     <!-- 結果画面（最初は hidden で隠しておく） -->

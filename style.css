@@ -52,6 +52,26 @@ button {
   touch-action: manipulation; /* ダブルタップで拡大しないようにする */
 }
 
+/* ===== スタート画面 ===== */
+
+/* 「ボタンと自己ベスト」の組を、横に2つ並べる */
+.mode-list {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+}
+
+/* 自己ベスト（ボタンの下に表示する） */
+.best-record {
+  margin: 0;
+  color: #666;
+}
+
+/* 最近の記録 */
+#history {
+  margin-top: 40px;
+}
+
 /* ===== 問題画面 ===== */
 
 /* 画面いっぱいに固定して、上下に2つに分ける */
@@ -196,7 +216,9 @@ button {
   color: #666;
 }
 
-#result-table {
+/* 表の見た目（結果の表と、スタート画面の「最近の記録」で共通） */
+#result-table,
+#history-table {
   width: 100%;
   border-collapse: collapse; /* 線を1本にまとめる */
   font-size: 18px;
@@ -204,12 +226,15 @@ button {
 }
 
 #result-table th,
-#result-table td {
+#result-table td,
+#history-table th,
+#history-table td {
   border: 1px solid #ccc;
   padding: 8px;
 }
 
-#result-table th {
+#result-table th,
+#history-table th {
   background-color: #e5e7eb;
 }
 
