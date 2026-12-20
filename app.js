@@ -31,6 +31,7 @@ const multiplicationButton = document.getElementById("multiplication-button");
 const divisionButton = document.getElementById("division-button");
 const practiceMultiplicationButton = document.getElementById("practice-multiplication-button");
 const practiceDivisionButton = document.getElementById("practice-division-button");
+const practiceMitoriButton = document.getElementById("practice-mitori-button");
 const retryButton = document.getElementById("retry-button");
 const homeButton = document.getElementById("home-button");
 const exitButton = document.getElementById("exit-button");
@@ -41,6 +42,8 @@ const historyBody = document.getElementById("history-body");
 const progressText = document.getElementById("progress");
 const questionText = document.getElementById("question");
 const nextQuestionText = document.getElementById("next-question");
+const mitoriQuestion = document.getElementById("mitori-question"); // 見取り算の表
+const mitoriBody = document.getElementById("mitori-body");         // 見取り算の表の中身
 const answerDisplay = document.getElementById("answer-display");
 const feedbackText = document.getElementById("feedback");
 const submitButton = document.getElementById("submit-button");
@@ -358,6 +361,14 @@ function startExam() {
   }
   currentIndex = 0;
   startTime = Date.now(); // 今の時刻（ミリ秒）を覚えておく
+
+  // 見取り算のときは、縦に並べる表を出して、1行の問題と「次：」の問題を隠す
+  const isMitori = mode === "mitori";
+  mitoriQuestion.hidden = !isMitori;
+  questionText.hidden = isMitori;
+  nextQuestionText.hidden = isMitori;
+  // classList.toggle は、2つめが true ならクラスを付け、false なら外す（上下の割合を変えるため）
+  quizScreen.classList.toggle("mitori-mode", isMitori);
   isRunning = true;
 
   showScreen(quizScreen);
@@ -385,18 +396,36 @@ function checkTimeLimit() {
 // 今の問題と、次の問題を表示する
 function showQuestion() {
   progressText.textContent = (currentIndex + 1) + " / " + questions.length;
-  questionText.textContent = formatQuestion(questions[currentIndex]) + " =";
 
-  // 次の問題があれば、小さく表示する（最後の問題なら空にする）
-  const nextIndex = currentIndex + 1;
-  if (nextIndex < questions.length) {
-    nextQuestionText.textContent = "次：" + formatQuestion(questions[nextIndex]);
+  if (mode === "mitori") {
+    showMitoriNumbers(questions[currentIndex]);
   } else {
-    nextQuestionText.textContent = "";
+    questionText.textContent = formatQuestion(questions[currentIndex]) + " =";
+
+    // 次の問題があれば、小さく表示する（最後の問題なら空にする）
+    const nextIndex = currentIndex + 1;
+    if (nextIndex < questions.length) {
+      nextQuestionText.textContent = "次：" + formatQuestion(questions[nextIndex]);
+    } else {
+      nextQuestionText.textContent = "";
+    }
   }
 
   typedAnswer = "";
   updateAnswerDisplay();
+}
+
+// 見取り算の10個の数を、左に番号を付けて、縦に並べて表示する
+function showMitoriNumbers(question) {
+  mitoriBody.innerHTML = ""; // 前の問題の表を消す
+  for (let i = 0; i < question.numbers.length; i++) {
+    const row = document.createElement("tr");
+    const indexCell = addCell(row, i + 1);                           // 左：1〜10の番号
+    indexCell.className = "mitori-index";
+    const numberCell = addCell(row, formatNumber(question.numbers[i])); // 右：たす数
+    numberCell.className = "mitori-number";
+    mitoriBody.appendChild(row);
+  }
 }
 
 // 入力中の答えを表示する（カンマ付き）
@@ -437,7 +466,8 @@ function submitAnswer() {
 
   questions[currentIndex].userAnswer = Number(typedAnswer);
 
-  if (examType === "practice") {
+  // ○×をすぐ出すのは、練習のかけ算・わり算だけ（見取り算は最後にまとめて採点する）
+  if (examType === "practice" && mode !== "mitori") {
     showFeedback();
   } else {
     goToNextQuestion(); // 模試は○×を出さずに進む（今までと同じ動き）
@@ -579,6 +609,9 @@ practiceMultiplicationButton.addEventListener("click", function () {
 });
 practiceDivisionButton.addEventListener("click", function () {
   startExamWithMode("division", "practice");
+});
+practiceMitoriButton.addEventListener("click", function () {
+  startExamWithMode("mitori", "practice");
 });
 retryButton.addEventListener("click", startExam); // 直前と同じモード・同じ種類でもう一度
 homeButton.addEventListener("click", function () {

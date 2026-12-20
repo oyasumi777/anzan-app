@@ -180,6 +180,48 @@ button {
   opacity: 0.4;
 }
 
+/* ===== 見取り算の問題画面 ===== */
+
+/* 見取り算のときは、10個の数が入るように上を広く（60%）、下を少しせまく（40%）する */
+#quiz-screen.mitori-mode .quiz-top {
+  height: 60%;
+}
+
+#quiz-screen.mitori-mode .quiz-bottom {
+  height: 40%;
+}
+
+/* 10個の数の表（そろばんのプリントのように、縦に並べる） */
+#mitori-question {
+  border-collapse: collapse;
+  font-size: 3.8vh;
+  font-weight: bold;
+}
+
+#mitori-question td {
+  height: 4.8vh; /* 1行の高さ。10行で 48vh になり、上の 60% に収まる */
+  padding: 0 0.6em;
+}
+
+/* 左の番号（小さく、灰色で） */
+#mitori-question .mitori-index {
+  font-size: 0.6em;
+  font-weight: normal;
+  color: #888;
+  text-align: right;
+}
+
+/* 右の数（右そろえで、桁の位置をそろえる） */
+#mitori-question .mitori-number {
+  text-align: right;
+  font-variant-numeric: tabular-nums; /* 数字の幅をそろえて、縦に桁がまっすぐ並ぶようにする */
+}
+
+/* 最後の数の下に線を引く */
+#mitori-question tr:last-child .mitori-number {
+  border-bottom: 3px solid #333;
+}
+
 /* 下半分：入力欄と数字パッド */
 .quiz-bottom {
   height: 50%;
