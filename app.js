@@ -7,6 +7,7 @@ const HISTORY_LIMIT = 10;        // 「最近の記録」に表示する件数
 
 // ===== アプリの状態（今どうなっているか）を覚えておく変数 =====
 let mode = "multiplication"; // 今のモード。"multiplication"（かけ算）か "division"（わり算）
+let examType = "mock";       // テストの種類。"mock"（模試）か "practice"（練習）
 let questions = [];     // 60問の問題と、自分の答えを入れておく配列
 let currentIndex = 0;   // 今の問題の番号（0 から数える。1問目は 0）
 let typedAnswer = "";   // 数字パッドで入力中の答え（文字列）
@@ -171,6 +172,7 @@ function saveRecord(correctCount, usedSeconds) {
   records.push({
     date: new Date().toISOString(), // 終わった日時（世界標準時の文字列）
     mode: mode,                     // "multiplication" か "division"
+    examType: examType,             // "mock"（模試）か "practice"（練習）
     correctCount: correctCount,     // 正解した数
     usedSeconds: usedSeconds        // かかった時間（秒）
   });
@@ -184,6 +186,12 @@ function saveRecord(correctCount, usedSeconds) {
   }
 }
 
+// 記録が練習なら true を返す
+// 前に保存した記録には examType がないので、"practice" でなければ模試として扱う
+function isPracticeRecord(record) {
+  return record.examType === "practice";
+}
+
 // ===== 自己ベスト =====
 
 // 記録 a が記録 b より良ければ true を返す
@@ -194,11 +202,12 @@ function isBetterRecord(a, b) {
   return a.usedSeconds < b.usedSeconds; // 同じ数なら、時間が短い方が良い
 }
 
-// 指定したモードの自己ベストを返す（記録がなければ null）
+// 指定したモードの、模試の自己ベストを返す（記録がなければ null）
 function findBestRecord(selectedMode) {
   // filter は、条件に合うものだけを取り出して、新しい配列を作る
+  // 自己ベストは模試だけで比べるので、練習の記録は入れない
   const modeRecords = loadRecords().filter(function (record) {
-    return record.mode === selectedMode;
+    return record.mode === selectedMode && !isPracticeRecord(record);
   });
 
   // 1つずつ見て、今までの1位より良ければ入れ替える
@@ -250,7 +259,10 @@ function showHistory() {
     const record = recentRecords[i];
     const row = document.createElement("tr");
     addCell(row, formatDate(record.date));
-    addCell(row, record.mode === "division" ? "わり算" : "かけ算");
+    // 「かけ算 模試」「わり算 練習」のように、計算の種類とテストの種類を並べる
+    const modeName = record.mode === "division" ? "わり算" : "かけ算";
+    const typeName = isPracticeRecord(record) ? "練習" : "模試";
+    addCell(row, modeName + " " + typeName);
     addCell(row, record.correctCount + "問");
     addCell(row, formatTime(record.usedSeconds));
     historyBody.appendChild(row);
