@@ -5,9 +5,9 @@
   <!-- iPad の画面幅に合わせる。maximum-scale と user-scalable で、拡大して画面が動くのを防ぐ -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>暗算テスト</title>
-  <!-- ?v=6 は「版の番号」。style.css や app.js を変えたら、ここの数字を1つ増やす
+  <!-- ?v=7 は「版の番号」。style.css や app.js を変えるプルリクエストでは、ここの数字を1回だけ1つ増やす
        （数字が変わると、iPad のブラウザが古いファイル（キャッシュ）を使わずに、新しいファイルを取りに行く） -->
-  <link rel="stylesheet" href="style.css?v=6">
+  <link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
   <main>
@@ -18,9 +18,6 @@
       <!-- 模試：60問・3分 -->
       <div class="exam-type">
         <h2>模試</h2>
-        <p class="subtitle">60問・制限時間 3分</p>
-        <p>3分たったら、そこでテストは終わりです。<br>
-           結果は、最後にまとめて表示します。</p>
         <!-- 押したボタンの種類で、テストが始まる -->
         <div class="mode-list">
           <div>
@@ -35,22 +32,18 @@
         </div>
       </div>
 
-      <!-- 練習：20問・時間制限なし -->
+      <!-- 練習：時間制限なし（かけ算・わり算は20問、見取り算は10問） -->
       <div class="exam-type">
         <h2>練習</h2>
-        <p class="subtitle">時間制限なし</p>
-        <p>かけ算・わり算は20問。模試の41〜60問目と同じ難しさです。<br>
-           ○×は、全部答えたあとにまとめて出ます。</p>
         <div class="mode-list">
           <button id="practice-multiplication-button">かけ算</button>
           <button id="practice-division-button">わり算</button>
         </div>
 
-        <!-- 見取り算：問題の形がちがうので、説明もいっしょに出す -->
+        <!-- 見取り算 -->
         <div class="mode-list">
           <button id="practice-mitori-button">見取り算</button>
         </div>
-        <p class="best-record">4けたの数を10個たす問題を10問。</p>
       </div>
 
       <!-- 最近の記録（記録がないときは隠しておく。表の中身は app.js で作る） -->
@@ -131,7 +124,7 @@
   </section>
 
   <!-- JavaScript は最後に読み込む（画面の部品ができてから動かすため） -->
-  <!-- ?v=6 は版の番号（上の style.css と同じ。変えるときは両方そろえる） -->
-  <script src="app.js?v=6"></script>
+  <!-- ?v=7 は版の番号（上の style.css と同じ。変えるときは両方そろえる） -->
+  <script src="app.js?v=7"></script>
 </body>
 </html>
