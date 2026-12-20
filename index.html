@@ -27,6 +27,22 @@
           <p id="division-best" class="best-record"></p>
         </div>
       </div>
+
+      <!-- 最近の記録（記録がないときは隠しておく。表の中身は app.js で作る） -->
+      <div id="history" hidden>
+        <h2>最近の記録</h2>
+        <table id="history-table">
+          <thead>
+            <tr>
+              <th>日時</th>
+              <th>種類</th>
+              <th>正解</th>
+              <th>時間</th>
+            </tr>
+          </thead>
+          <tbody id="history-body"></tbody>
+        </table>
+      </div>
     </section>
 
     <!-- 結果画面（最初は hidden で隠しておく） -->

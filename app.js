@@ -3,6 +3,7 @@ const TOTAL_QUESTIONS = 60;      // 問題数
 const TIME_LIMIT_SECONDS = 180;  // 制限時間（3分 = 180秒）
 const MAX_ANSWER_LENGTH = 8;     // 入力できる答えの最大の桁数
 const RECORDS_KEY = "anzan-records"; // 記録を保存するときの名前（localStorage のキー）
+const HISTORY_LIMIT = 10;        // 「最近の記録」に表示する件数
 
 // ===== アプリの状態（今どうなっているか）を覚えておく変数 =====
 let mode = "multiplication"; // 今のモード。"multiplication"（かけ算）か "division"（わり算）
@@ -24,6 +25,8 @@ const homeButton = document.getElementById("home-button");
 const exitButton = document.getElementById("exit-button");
 const multiplicationBestText = document.getElementById("multiplication-best");
 const divisionBestText = document.getElementById("division-best");
+const historyArea = document.getElementById("history");
+const historyBody = document.getElementById("history-body");
 const progressText = document.getElementById("progress");
 const questionText = document.getElementById("question");
 const nextQuestionText = document.getElementById("next-question");
@@ -74,9 +77,10 @@ function showScreen(screen) {
   resultScreen.hidden = true;
   screen.hidden = false;
 
-  // スタート画面に戻るたびに、自己ベストを新しくする
+  // スタート画面に戻るたびに、自己ベストと最近の記録を新しくする
   if (screen === startScreen) {
     showBestRecords();
+    showHistory();
   }
 
   // 問題画面のときだけ、ページをスクロールさせない
@@ -219,6 +223,38 @@ function formatBestRecord(best) {
 function showBestRecords() {
   multiplicationBestText.textContent = formatBestRecord(findBestRecord("multiplication"));
   divisionBestText.textContent = formatBestRecord(findBestRecord("division"));
+}
+
+// ===== 最近の記録 =====
+
+// 保存した日時を「12/20 13:05」の形にする（使っている機器の時刻に直す）
+function formatDate(isoText) {
+  const date = new Date(isoText);
+  const month = date.getMonth() + 1; // 月は 0 から数えるので 1 を足す
+  const hours = date.getHours();
+  const minutes = String(date.getMinutes()).padStart(2, "0"); // 5分 → "05"
+  return month + "/" + date.getDate() + " " + hours + ":" + minutes;
+}
+
+// スタート画面に、最近の記録を新しい順に表示する
+function showHistory() {
+  // slice(-10) で後ろの10件（新しい10件）を切り出し、reverse で新しい順にする
+  const recentRecords = loadRecords().slice(-HISTORY_LIMIT).reverse();
+
+  // 記録が1つもなければ、見出しと表を隠す
+  historyArea.hidden = recentRecords.length === 0;
+
+  // 前の表を消してから、新しく作る
+  historyBody.innerHTML = "";
+  for (let i = 0; i < recentRecords.length; i++) {
+    const record = recentRecords[i];
+    const row = document.createElement("tr");
+    addCell(row, formatDate(record.date));
+    addCell(row, record.mode === "division" ? "わり算" : "かけ算");
+    addCell(row, record.correctCount + "問");
+    addCell(row, formatTime(record.usedSeconds));
+    historyBody.appendChild(row);
+  }
 }
 
 // ===== テストの流れ =====
@@ -419,5 +455,6 @@ document.addEventListener("keydown", function (event) {
   }
 });
 
-// ページを開いたときに、自己ベストを表示する
+// ページを開いたときに、自己ベストと最近の記録を表示する
 showBestRecords();
+showHistory();
