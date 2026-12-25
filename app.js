@@ -43,6 +43,8 @@ const mitoriQuestion = document.getElementById("mitori-question"); // 見取り�
 const mitoriBody = document.getElementById("mitori-body");         // 見取り算の表の中身
 const answerDisplay = document.getElementById("answer-display");
 const submitButton = document.getElementById("submit-button");
+const prevButton = document.getElementById("prev-button"); // 模試で1つ前の問題に戻るボタン
+const keypad = document.querySelector(".keypad");
 const keyButtons = document.querySelectorAll(".key"); // 数字パッドのボタンを全部
 const scoreText = document.getElementById("score");
 const timeUsedText = document.getElementById("time-used");
@@ -407,8 +409,38 @@ function showQuestion() {
     }
   }
 
-  typedAnswer = "";
+  // 前に答えたことがある問題なら、その答えを入力欄に出しておく（戻るボタンで戻ってきたとき用）
+  // まだ答えていない問題（userAnswer が null）なら、空にする
+  const savedAnswer = questions[currentIndex].userAnswer;
+  typedAnswer = savedAnswer === null ? "" : String(savedAnswer);
   updateAnswerDisplay();
+  updatePrevButton();
+}
+
+// 戻るボタンを使えるのは、模試のかけ算・わり算のときだけ
+function canGoBack() {
+  return examType === "mock" && mode !== "mitori";
+}
+
+// 戻るボタンの表示を、今の状態に合わせる
+function updatePrevButton() {
+  // classList.toggle(名前, 条件) は、条件が true ならクラスを付け、false なら外す
+  keypad.classList.toggle("with-prev", canGoBack());
+  // 1問目では戻る先がないので、押せないようにする
+  prevButton.disabled = currentIndex === 0;
+}
+
+// 戻るボタン：1つ前の問題に戻る。前に入れた答えが入力欄に出るので、直してから回答を押す
+function goToPreviousQuestion() {
+  if (!isRunning || !canGoBack() || currentIndex === 0) {
+    return;
+  }
+  // 今の問題で入力しかけていた数字があれば、消えないように覚えておく
+  if (typedAnswer !== "") {
+    questions[currentIndex].userAnswer = Number(typedAnswer);
+  }
+  currentIndex = currentIndex - 1;
+  showQuestion();
 }
 
 // 見取り算の10個の数を、左に番号を付けて、縦に並べて表示する
@@ -599,6 +631,7 @@ function addFastPressListener(button, action) {
 }
 
 addFastPressListener(submitButton, submitAnswer);
+addFastPressListener(prevButton, goToPreviousQuestion);
 
 // 数字パッドのボタン1つ1つに、押されたときの動きを登録する
 keyButtons.forEach(function (button) {

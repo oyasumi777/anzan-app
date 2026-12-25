@@ -268,6 +268,38 @@ button {
   background-color: #1d4ed8;
 }
 
+/* 戻るボタン：ふだんは隠しておく（模試のときだけ app.js で with-prev を付けて表示する） */
+#prev-button {
+  display: none;
+  margin: 0;
+  padding: 0;
+  font-size: 3.5vh;
+  font-size: 3.5dvh;
+  background-color: white;
+  color: #333;
+  border: 2px solid #ccc;
+}
+
+/* 模試のとき：回答ボタンを上の3行ぶんにして、その下（右下）に戻るボタンを置く */
+.keypad.with-prev #submit-button {
+  grid-row: 1 / span 3;
+}
+
+.keypad.with-prev #prev-button {
+  display: block;
+  grid-column: 4;
+  grid-row: 4;
+}
+
+/* 1問目では戻れないので、薄く表示する */
+#prev-button:disabled {
+  opacity: 0.35;
+}
+
+#prev-button.pressed {
+  background-color: #d1d5db;
+}
+
 /* ===== 結果画面 ===== */
 
 #score {

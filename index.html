@@ -5,9 +5,9 @@
   <!-- iPad の画面幅に合わせる。maximum-scale と user-scalable で、拡大して画面が動くのを防ぐ -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>暗算テスト</title>
-  <!-- ?v=8 は「版の番号」。style.css や app.js を変えるプルリクエストでは、ここの数字を1回だけ1つ増やす
+  <!-- ?v=9 は「版の番号」。style.css や app.js を変えるプルリクエストでは、ここの数字を1回だけ1つ増やす
        （数字が変わると、iPad のブラウザが古いファイル（キャッシュ）を使わずに、新しいファイルを取りに行く） -->
-  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
   <main>
@@ -119,12 +119,14 @@
         <button class="key" data-key="0">0</button>
         <button class="key" data-key="back">←</button>
         <button id="submit-button">回答</button>
+        <!-- 模試のときだけ表示する「戻る」ボタン（1つ前の問題に戻って、答えを直せる） -->
+        <button id="prev-button">戻る</button>
       </div>
     </div>
   </section>
 
   <!-- JavaScript は最後に読み込む（画面の部品ができてから動かすため） -->
-  <!-- ?v=8 は版の番号（上の style.css と同じ。変えるときは両方そろえる） -->
-  <script src="app.js?v=8"></script>
+  <!-- ?v=9 は版の番号（上の style.css と同じ。変えるときは両方そろえる） -->
+  <script src="app.js?v=9"></script>
 </body>
 </html>
