@@ -37,6 +37,12 @@ const homeButton = document.getElementById("home-button");
 const exitButton = document.getElementById("exit-button");
 const multiplicationBestText = document.getElementById("multiplication-best");
 const divisionBestText = document.getElementById("division-best");
+// 練習の自己ベストを表示する場所
+const practice6MultiplicationBestText = document.getElementById("practice6-multiplication-best");
+const practice6DivisionBestText = document.getElementById("practice6-division-best");
+const practiceMultiplicationBestText = document.getElementById("practice-multiplication-best");
+const practiceDivisionBestText = document.getElementById("practice-division-best");
+const practiceMitoriBestText = document.getElementById("practice-mitori-best");
 const historyArea = document.getElementById("history");
 const historyBody = document.getElementById("history-body");
 const progressText = document.getElementById("progress");
@@ -77,6 +83,11 @@ function formatTime(totalSeconds) {
   const minutes = Math.floor(totalSeconds / 60);
   const seconds = totalSeconds % 60; // % は「割ったあまり」
   return minutes + ":" + String(seconds).padStart(2, "0");
+}
+
+// 練習の時間は「95秒」のように、秒だけで表す（時間制限がないので、秒のほうが比べやすい）
+function formatSeconds(totalSeconds) {
+  return totalSeconds + "秒";
 }
 
 // 問題を「3,458 × 48」や「7,998 ÷ 43」の形の文字にする
@@ -279,12 +290,25 @@ function isBetterRecord(a, b) {
   return a.usedSeconds < b.usedSeconds; // 同じ数なら、時間が短い方が良い
 }
 
-// 指定したモードの、模試の自己ベストを返す（記録がなければ null）
-function findBestRecord(selectedMode) {
+// 記録の「桁数の合計」を返す。前の練習の記録には digitTotal がないが、
+// そのころの練習（かけ算・わり算）は7けただけだったので 7 として扱う
+function getDigitTotalOfRecord(record) {
+  if (isPracticeRecord(record) && record.mode !== "mitori") {
+    return record.digitTotal || 7;
+  }
+  return null;
+}
+
+// 指定したモード・テストの種類の自己ベストを返す（記録がなければ null）
+// selectedType は "mock"（模試）か "practice"（練習）。digitTotal は練習の桁数（6 か 7。見取り算と模試は null）
+function findBestRecord(selectedMode, selectedType = "mock", digitTotal = null) {
+  const wantPractice = selectedType === "practice";
   // filter は、条件に合うものだけを取り出して、新しい配列を作る
-  // 自己ベストは模試だけで比べるので、練習の記録は入れない
+  // 模試と練習は別々に比べる。練習は桁数（6けた・7けた）も同じものだけで比べる
   const modeRecords = loadRecords().filter(function (record) {
-    return record.mode === selectedMode && !isPracticeRecord(record);
+    return record.mode === selectedMode
+      && isPracticeRecord(record) === wantPractice
+      && getDigitTotalOfRecord(record) === digitTotal;
   });
 
   // 1つずつ見て、今までの1位より良ければ入れ替える
@@ -297,18 +321,25 @@ function findBestRecord(selectedMode) {
   return best;
 }
 
-// 自己ベストを、表示する文字にする
+// 自己ベストを、表示する文字にする（模試は「2:31」、練習は「95秒」の形で時間を出す）
 function formatBestRecord(best) {
   if (best === null) {
     return "まだ記録がありません";
   }
-  return "自己ベスト " + best.correctCount + "問（" + formatTime(best.usedSeconds) + "）";
+  const timeText = isPracticeRecord(best) ? formatSeconds(best.usedSeconds) : formatTime(best.usedSeconds);
+  return "自己ベスト " + best.correctCount + "問（" + timeText + "）";
 }
 
 // スタート画面に、かけ算とわり算の自己ベストを表示する
 function showBestRecords() {
   multiplicationBestText.textContent = formatBestRecord(findBestRecord("multiplication"));
   divisionBestText.textContent = formatBestRecord(findBestRecord("division"));
+  // 練習の自己ベスト（点数と秒数）
+  practice6MultiplicationBestText.textContent = formatBestRecord(findBestRecord("multiplication", "practice", 6));
+  practice6DivisionBestText.textContent = formatBestRecord(findBestRecord("division", "practice", 6));
+  practiceMultiplicationBestText.textContent = formatBestRecord(findBestRecord("multiplication", "practice", 7));
+  practiceDivisionBestText.textContent = formatBestRecord(findBestRecord("division", "practice", 7));
+  practiceMitoriBestText.textContent = formatBestRecord(findBestRecord("mitori", "practice", null));
 }
 
 // ===== 最近の記録 =====
@@ -351,13 +382,14 @@ function showHistory() {
     const modeName = getModeName(record.mode);
     let typeName = isPracticeRecord(record) ? "練習" : "模試";
     // かけ算・わり算の練習は、桁数も付ける（「かけ算 練習6けた」）
-    // 前の記録には digitTotal がないが、そのころの練習は7けただけだったので 7 として扱う
-    if (isPracticeRecord(record) && record.mode !== "mitori") {
-      typeName = typeName + (record.digitTotal || 7) + "けた";
+    // 前の記録に digitTotal がないときは 7 として扱う（getDigitTotalOfRecord の中で決めている）
+    if (getDigitTotalOfRecord(record) !== null) {
+      typeName = typeName + getDigitTotalOfRecord(record) + "けた";
     }
     addCell(row, modeName + " " + typeName);
     addCell(row, record.correctCount + "問");
-    addCell(row, formatTime(record.usedSeconds));
+    // 練習は「95秒」、模試は「2:31」の形で時間を出す
+    addCell(row, isPracticeRecord(record) ? formatSeconds(record.usedSeconds) : formatTime(record.usedSeconds));
     historyBody.appendChild(row);
   }
 }
@@ -580,7 +612,9 @@ function finishExam() {
 
   scoreText.textContent = questions.length + " 問中 " + correctCount + " 問 せいかい！";
   if (currentIndex >= questions.length) {
-    timeUsedText.textContent = "かかった時間 " + formatTime(usedSeconds);
+    // 練習は「95秒」、模試は「2:31」の形で時間を出す
+    const timeText = examType === "practice" ? formatSeconds(usedSeconds) : formatTime(usedSeconds);
+    timeUsedText.textContent = "かかった時間 " + timeText;
   } else {
     timeUsedText.textContent = "時間切れ（" + currentIndex + " 問まで答えました）";
   }
