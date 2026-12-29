@@ -5,9 +5,9 @@
   <!-- iPad の画面幅に合わせる。maximum-scale と user-scalable で、拡大して画面が動くのを防ぐ -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>暗算テスト</title>
-  <!-- ?v=10 は「版の番号」。style.css や app.js を変えるプルリクエストでは、ここの数字を1回だけ1つ増やす
+  <!-- ?v=11 は「版の番号」。style.css や app.js を変えるプルリクエストでは、ここの数字を1回だけ1つ増やす
        （数字が変わると、iPad のブラウザが古いファイル（キャッシュ）を使わずに、新しいファイルを取りに行く） -->
-  <link rel="stylesheet" href="style.css?v=10">
+  <link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
   <main>
@@ -35,18 +35,34 @@
       <!-- 練習：時間制限なし（かけ算・わり算は20問、見取り算は10問）。かけ算・わり算は6けたと7けたを選べる -->
       <div class="exam-type">
         <h2>練習</h2>
+        <!-- ボタンの下の p には、自己ベスト（点数と秒数）を app.js で入れる -->
         <div class="mode-list">
-          <button id="practice6-multiplication-button">かけ算 6けた</button>
-          <button id="practice6-division-button">わり算 6けた</button>
+          <div>
+            <button id="practice6-multiplication-button">かけ算 6けた</button>
+            <p id="practice6-multiplication-best" class="best-record"></p>
+          </div>
+          <div>
+            <button id="practice6-division-button">わり算 6けた</button>
+            <p id="practice6-division-best" class="best-record"></p>
+          </div>
         </div>
         <div class="mode-list">
-          <button id="practice-multiplication-button">かけ算 7けた</button>
-          <button id="practice-division-button">わり算 7けた</button>
+          <div>
+            <button id="practice-multiplication-button">かけ算 7けた</button>
+            <p id="practice-multiplication-best" class="best-record"></p>
+          </div>
+          <div>
+            <button id="practice-division-button">わり算 7けた</button>
+            <p id="practice-division-best" class="best-record"></p>
+          </div>
         </div>
 
         <!-- 見取り算 -->
         <div class="mode-list">
-          <button id="practice-mitori-button">見取り算</button>
+          <div>
+            <button id="practice-mitori-button">見取り算</button>
+            <p id="practice-mitori-best" class="best-record"></p>
+          </div>
         </div>
       </div>
 
@@ -130,7 +146,7 @@
   </section>
 
   <!-- JavaScript は最後に読み込む（画面の部品ができてから動かすため） -->
-  <!-- ?v=10 は版の番号（上の style.css と同じ。変えるときは両方そろえる） -->
-  <script src="app.js?v=10"></script>
+  <!-- ?v=11 は版の番号（上の style.css と同じ。変えるときは両方そろえる） -->
+  <script src="app.js?v=11"></script>
 </body>
 </html>
