@@ -5,9 +5,9 @@
   <!-- iPad の画面幅に合わせる。maximum-scale と user-scalable で、拡大して画面が動くのを防ぐ -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>暗算テスト</title>
-  <!-- ?v=9 は「版の番号」。style.css や app.js を変えるプルリクエストでは、ここの数字を1回だけ1つ増やす
+  <!-- ?v=10 は「版の番号」。style.css や app.js を変えるプルリクエストでは、ここの数字を1回だけ1つ増やす
        （数字が変わると、iPad のブラウザが古いファイル（キャッシュ）を使わずに、新しいファイルを取りに行く） -->
-  <link rel="stylesheet" href="style.css?v=9">
+  <link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
   <main>
@@ -32,12 +32,16 @@
         </div>
       </div>
 
-      <!-- 練習：時間制限なし（かけ算・わり算は20問、見取り算は10問） -->
+      <!-- 練習：時間制限なし（かけ算・わり算は20問、見取り算は10問）。かけ算・わり算は6けたと7けたを選べる -->
       <div class="exam-type">
         <h2>練習</h2>
         <div class="mode-list">
-          <button id="practice-multiplication-button">かけ算</button>
-          <button id="practice-division-button">わり算</button>
+          <button id="practice6-multiplication-button">かけ算 6けた</button>
+          <button id="practice6-division-button">わり算 6けた</button>
+        </div>
+        <div class="mode-list">
+          <button id="practice-multiplication-button">かけ算 7けた</button>
+          <button id="practice-division-button">わり算 7けた</button>
         </div>
 
         <!-- 見取り算 -->
@@ -126,7 +130,7 @@
   </section>
 
   <!-- JavaScript は最後に読み込む（画面の部品ができてから動かすため） -->
-  <!-- ?v=9 は版の番号（上の style.css と同じ。変えるときは両方そろえる） -->
-  <script src="app.js?v=9"></script>
+  <!-- ?v=10 は版の番号（上の style.css と同じ。変えるときは両方そろえる） -->
+  <script src="app.js?v=10"></script>
 </body>
 </html>
