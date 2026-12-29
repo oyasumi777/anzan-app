@@ -13,6 +13,7 @@ const PRESS_FLASH_MS = 100;      // ボタンを押したとき、暗くして�
 // ===== アプリの状態（今どうなっているか）を覚えておく変数 =====
 let mode = "multiplication"; // 今のモード。"multiplication"（かけ算）、"division"（わり算）、"mitori"（見取り算）
 let examType = "mock";       // テストの種類。"mock"（模試）か "practice"（練習）
+let practiceDigitTotal = 7;  // 練習（かけ算・わり算）の桁数の合計。6 か 7
 let questions = [];     // 問題と、自分の答えを入れておく配列（模試は60問、練習は20問）
 let currentIndex = 0;   // 今の問題の番号（0 から数える。1問目は 0）
 let typedAnswer = "";   // 数字パッドで入力中の答え（文字列）
@@ -27,6 +28,8 @@ const resultScreen = document.getElementById("result-screen");
 const multiplicationButton = document.getElementById("multiplication-button");
 const divisionButton = document.getElementById("division-button");
 const practiceMultiplicationButton = document.getElementById("practice-multiplication-button");
+const practice6MultiplicationButton = document.getElementById("practice6-multiplication-button");
+const practice6DivisionButton = document.getElementById("practice6-division-button");
 const practiceDivisionButton = document.getElementById("practice-division-button");
 const practiceMitoriButton = document.getElementById("practice-mitori-button");
 const retryButton = document.getElementById("retry-button");
@@ -120,17 +123,22 @@ function chooseDigits(index) {
   }
   if (index < 40) {
     // 21〜40問目：桁数の合計が6
-    // ほとんどは 3桁×3桁。5問に1問くらい 4桁×2桁 か 2桁×4桁
-    if (Math.random() < 0.8) {
-      return [3, 3];
-    }
-    return Math.random() < 0.5 ? [4, 2] : [2, 4];
+    return chooseSixDigits();
   }
   // 41〜60問目：桁数の合計が7
   return chooseHardestDigits();
 }
 
-// 桁数の合計が7（4桁×3桁 か 3桁×4桁）。模試の41〜60問目と、練習の全問で使う
+// 桁数の合計が6。模試の21〜40問目と、6けたの練習で使う
+// ほとんどは 3桁×3桁。5問に1問くらい 4桁×2桁 か 2桁×4桁
+function chooseSixDigits() {
+  if (Math.random() < 0.8) {
+    return [3, 3];
+  }
+  return Math.random() < 0.5 ? [4, 2] : [2, 4];
+}
+
+// 桁数の合計が7（4桁×3桁 か 3桁×4桁）。模試の41〜60問目と、7けたの練習で使う
 function chooseHardestDigits() {
   return Math.random() < 0.5 ? [4, 3] : [3, 4];
 }
@@ -146,7 +154,8 @@ function getQuestionCount() {
 // 今のテストの種類に合わせて、index 番目（0から数える）の問題の桁数を決める
 function chooseDigitsForExam(index) {
   if (examType === "practice") {
-    return chooseHardestDigits(); // 練習は全問、いちばん難しい桁数
+    // 練習は全問同じ難しさ。6けたの練習なら合計6、7けたの練習なら合計7
+    return practiceDigitTotal === 6 ? chooseSixDigits() : chooseHardestDigits();
   }
   return chooseDigits(index);
 }
@@ -232,6 +241,7 @@ function saveRecord(correctCount, usedSeconds) {
     date: new Date().toISOString(), // 終わった日時（世界標準時の文字列）
     mode: mode,                     // "multiplication" か "division"
     examType: examType,             // "mock"（模試）か "practice"（練習）
+    digitTotal: getRecordDigitTotal(), // 練習（かけ算・わり算）の桁数の合計（6 か 7）。それ以外は null
     correctCount: correctCount,     // 正解した数
     usedSeconds: usedSeconds        // かかった時間（秒）
   });
@@ -243,6 +253,14 @@ function saveRecord(correctCount, usedSeconds) {
   } catch (error) {
     console.error("記録を保存できませんでした", error);
   }
+}
+
+// 記録に残す「桁数の合計」を返す。かけ算・わり算の練習だけ 6 か 7、ほかは null
+function getRecordDigitTotal() {
+  if (examType === "practice" && mode !== "mitori") {
+    return practiceDigitTotal;
+  }
+  return null;
 }
 
 // 記録が練習なら true を返す
@@ -331,7 +349,12 @@ function showHistory() {
     addCell(row, formatDate(record.date));
     // 「かけ算 模試」「わり算 練習」のように、計算の種類とテストの種類を並べる
     const modeName = getModeName(record.mode);
-    const typeName = isPracticeRecord(record) ? "練習" : "模試";
+    let typeName = isPracticeRecord(record) ? "練習" : "模試";
+    // かけ算・わり算の練習は、桁数も付ける（「かけ算 練習6けた」）
+    // 前の記録には digitTotal がないが、そのころの練習は7けただけだったので 7 として扱う
+    if (isPracticeRecord(record) && record.mode !== "mitori") {
+      typeName = typeName + (record.digitTotal || 7) + "けた";
+    }
     addCell(row, modeName + " " + typeName);
     addCell(row, record.correctCount + "問");
     addCell(row, formatTime(record.usedSeconds));
@@ -342,9 +365,11 @@ function showHistory() {
 // ===== テストの流れ =====
 
 // 選んだモードとテストの種類を覚えてから、テストを始める
-function startExamWithMode(selectedMode, selectedType) {
+// digitTotal は練習の桁数の合計（6 か 7）。書かなければ 7 になる
+function startExamWithMode(selectedMode, selectedType, digitTotal = 7) {
   mode = selectedMode;
   examType = selectedType;
+  practiceDigitTotal = digitTotal;
   startExam();
 }
 
@@ -580,12 +605,19 @@ multiplicationButton.addEventListener("click", function () {
 divisionButton.addEventListener("click", function () {
   startExamWithMode("division", "mock");
 });
-// 練習のボタン
+// 練習のボタン（6けた）
+practice6MultiplicationButton.addEventListener("click", function () {
+  startExamWithMode("multiplication", "practice", 6);
+});
+practice6DivisionButton.addEventListener("click", function () {
+  startExamWithMode("division", "practice", 6);
+});
+// 練習のボタン（7けた）
 practiceMultiplicationButton.addEventListener("click", function () {
-  startExamWithMode("multiplication", "practice");
+  startExamWithMode("multiplication", "practice", 7);
 });
 practiceDivisionButton.addEventListener("click", function () {
-  startExamWithMode("division", "practice");
+  startExamWithMode("division", "practice", 7);
 });
 practiceMitoriButton.addEventListener("click", function () {
   startExamWithMode("mitori", "practice");
